@@ -142,7 +142,12 @@
                             <% } else if (chuyenKhoan) { %>
                                 <h4 class="font-bold">Xác nhận thanh toán online</h4>
                                 <p class="text-sm mt-1 pay-money">Đã xác nhận <%: Tien(DuLieu.DaDoiSoat) %><% if (cho) { %> · Còn phải thu <%: Tien(conLai) %><% } %></p>
-                                <% if (DuLieu.DaDoiSoat > don.Tong) { %><p class="text-xs text-amber-800 mt-1">Đã nhận nhiều hơn tổng hóa đơn <%: Tien(DuLieu.DaDoiSoat - don.Tong) %>.</p><% } %>
+                                <% if (DuLieu.DaDoiSoat > don.Tong) { %>
+                                    <div class="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                                        <p class="font-bold">Cần hoàn lại khách: <%: Tien(DuLieu.DaDoiSoat - don.Tong) %></p>
+                                        <p class="mt-0.5">Đã thu <%: Tien(DuLieu.DaDoiSoat) %> · Giá trị hóa đơn sau hủy món còn <%: Tien(don.Tong) %>.</p>
+                                    </div>
+                                <% } %>
                                 <% if (cho) { %><p class="text-xs text-on-surface-variant mt-1">Đối chiếu mã yêu cầu, hóa đơn và số tiền. Mỗi yêu cầu chỉ xác nhận một lần.</p><% } %>
                                 <% if (DuLieu.CacKhoan.Count == 0) { %><p class="text-sm text-on-surface-variant mt-4">Chưa có lượt đối soát cho hóa đơn này.</p><% } %>
                                 <ul class="mt-3 divide-y divide-outline-variant">

@@ -1,4 +1,4 @@
-﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="DashboardBep.Master.cs" Inherits="BunDauQR.boPhanBep.DashboardBep" %>
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="DashboardBep.Master.cs" Inherits="BunDauQR.boPhanBep.DashboardBep" %>
 
 <!DOCTYPE html>
 <html lang="vi" class='<%: Request.Url.DnsSafeHost.EndsWith(".somee.com", StringComparison.OrdinalIgnoreCase) ? "somee-host" : "" %>'>
@@ -219,6 +219,25 @@
                         <span class="text-[15px] font-bold">Mất kết nối, đang thử kết nối lại...</span>
                     </div>
 
+                    <!-- Biểu ngữ cảnh báo nguyên liệu sắp hết (real-time) -->
+                    <div id="lowStockBanner" role="status"
+                         class="hidden rounded-2xl bg-amber-50 text-amber-950 border border-amber-300 px-5 py-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                            <span class="material-symbols-outlined text-[24px] text-amber-700 shrink-0 mt-0.5">warning</span>
+                            <div class="min-w-0">
+                                <div class="text-[14px] font-bold text-amber-900">
+                                    Cảnh báo kho: <span id="lowStockCount">0</span> nguyên liệu sắp hết / đã hết
+                                </div>
+                                <div id="lowStockList" class="text-[13px] text-amber-800 mt-1 flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="BepCommon.baoAdminNhapGap(this)"
+                                class="shrink-0 min-h-[42px] px-4 py-2 rounded-xl bg-[#881337] hover:bg-[#640023] text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer">
+                            <span class="material-symbols-outlined text-[18px]">campaign</span>
+                            <span>Báo Admin nhập gấp</span>
+                        </button>
+                    </div>
+
                     <asp:ContentPlaceHolder ID="MainContent" runat="server" />
                 </div>
             </main>
@@ -423,6 +442,46 @@
                 if (typeof data.soDangCheBien === "number") {
                     capNhatBadge("badgeDangCheBien", data.soDangCheBien, false);
                 }
+                if (Array.isArray(data.nguyenLieuSapHet)) {
+                    capNhatCanhBaoKho(data.nguyenLieuSapHet);
+                }
+            }
+
+            function capNhatCanhBaoKho(items) {
+                const banner = document.getElementById("lowStockBanner");
+                const countEl = document.getElementById("lowStockCount");
+                const listEl = document.getElementById("lowStockList");
+                if (!banner || !countEl || !listEl) return;
+
+                if (!items || items.length === 0) {
+                    banner.classList.add("hidden");
+                    listEl.innerHTML = "";
+                    return;
+                }
+
+                countEl.textContent = items.length;
+                listEl.innerHTML = items.map(function (it) {
+                    const cls = it.daHet
+                        ? "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-xs"
+                        : "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-amber-900 border border-amber-300 font-semibold text-xs";
+                    const label = it.daHet ? "HẾT" : ("còn " + it.soLuongTon + " " + it.donViTinh);
+                    return '<span class="' + cls + '">' + escapeHtml(it.tenNguyenLieu) + ' (' + escapeHtml(label) + ')</span>';
+                }).join("");
+                banner.classList.remove("hidden");
+            }
+
+            async function baoAdminNhapGap(btn) {
+                const ghiChu = window.prompt("Nhập lời nhắn gửi Admin (không bắt buộc):", "Nguyên liệu sắp hết, cần nhập gấp cho ca hiện tại!");
+                if (ghiChu === null) return;
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await goiWebMethod("DonMoi.aspx/BaoAdminNhapGap", { ghiChu: ghiChu });
+                    hienThongBao((res && res.thongBao) || "Đã gửi yêu cầu nhập gấp lên Admin!", res && res.ok ? "thanh-cong" : "loi");
+                } catch (e) {
+                    hienThongBao("Không thể gửi yêu cầu lúc này.", "loi");
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
             }
 
             // ===== KẾT NỐI =====
@@ -621,6 +680,7 @@
                 capNhatTrangThaiKetNoi: capNhatTrangThaiKetNoi,
                 goiWebMethod: goiWebMethod,
                 hienThongBao: hienThongBao,
+                baoAdminNhapGap: baoAdminNhapGap,
                 tinhSoGiayHienTai: tinhSoGiayHienTai,
                 dinhDangPhutGiay: dinhDangPhutGiay,
                 layLopThoiGianCho: layLopThoiGianCho,

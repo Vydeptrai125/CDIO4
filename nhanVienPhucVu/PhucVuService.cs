@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -239,6 +239,18 @@ WHERE p.MaBan = @ban AND p.MaPhien = @phien AND p.TrangThai = N'Mo'
                 System.Diagnostics.Trace.TraceError("Phục vụ: {0}", ex);
                 return new KetQuaThaoTacPhucVuDto { thongBao = LoiDuLieu };
             }
+        }
+
+        internal static KetQuaThaoTacPhucVuDto DoiBan(int maBanCu, Guid maPhien, int maBanMoi)
+        {
+            string thongBao;
+            bool ok = XuLy.DoiBanPhien(maPhien, maBanCu, maBanMoi, out thongBao);
+            return new KetQuaThaoTacPhucVuDto
+            {
+                ok = ok,
+                thongBao = thongBao,
+                soChoPhucVu = LaySoMonChoPhucVu()
+            };
         }
 
         internal static KetQuaThaoTacPhucVuDto MoGoiMon(int maBan)

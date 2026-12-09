@@ -49,5 +49,11 @@ namespace BunDauQR.Admin
         protected global::System.Web.UI.WebControls.Literal Lit_CtDonGia;
         protected global::System.Web.UI.WebControls.Literal Lit_CtLyDo;
         protected global::System.Web.UI.WebControls.LinkButton Btn_DongChiTietBottom;
+        protected global::System.Web.UI.WebControls.TextBox Txt_EmailNhan;
+        protected global::System.Web.UI.WebControls.TextBox Txt_SmtpUser;
+        protected global::System.Web.UI.WebControls.TextBox Txt_SmtpPass;
+        protected global::System.Web.UI.WebControls.CheckBox Chk_TuDongEmail;
+        protected global::System.Web.UI.WebControls.LinkButton Btn_LuuEmail;
+        protected global::System.Web.UI.WebControls.LinkButton Btn_GuiThuEmail;
     }
 }

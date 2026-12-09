@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Web.Security;
 using System.Web.UI;
@@ -13,6 +14,9 @@ namespace BunDauQR.Admin
 
         protected bool LaQuanTri => PhanQuyen.ChoPhep(Session, PhanQuyen.Admin);
         protected string TrangChu => LaQuanTri ? "~/Admin/QuanLyMenu.aspx" : "~/nhanVienPhucVu/ChoPhucVu.aspx";
+        protected List<NguyenLieuSapHetInfo> NguyenLieuSapHet { get; private set; } = new List<NguyenLieuSapHetInfo>();
+        protected List<YeuCauNhapGap> YeuCauTuBep { get; private set; } = new List<YeuCauNhapGap>();
+        protected int TongCanhBaoKho => NguyenLieuSapHet.Count + YeuCauTuBep.Count;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -20,6 +24,15 @@ namespace BunDauQR.Admin
                 Page.Form.Enctype = "multipart/form-data";
 
             HienThiThongTinNguoiDung();
+        }
+
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            if (LaQuanTri)
+            {
+                NguyenLieuSapHet = XuLy.LayNguyenLieuSapHet();
+                YeuCauTuBep = CanhBaoKhoService.LayYeuCauTuBep();
+            }
         }
 
         public bool KiemTraQuyenAdmin()

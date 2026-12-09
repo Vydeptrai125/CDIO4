@@ -117,6 +117,29 @@ namespace BunDauQR
         public string MaYeuCauOnline { get; set; }
     }
 
+    public sealed class ChiTietMonDon
+    {
+        public long MaChiTiet { get; set; }
+        public long MaDonHang { get; set; }
+        public string TenMon { get; set; }
+        public int SoLuong { get; set; }
+        public decimal DonGia { get; set; }
+        public string TrangThai { get; set; }
+        public string GhiChu { get; set; }
+    }
+
+    public sealed class NguyenLieuSapHetInfo
+    {
+        public int MaNguyenLieu { get; set; }
+        public string TenNguyenLieu { get; set; }
+        public string DonViTinh { get; set; }
+        public decimal SoLuongTon { get; set; }
+        public decimal NguongCanhBao { get; set; }
+        public int SoMonAnhHuong { get; set; }
+        public string TenCacMonAnhHuong { get; set; }
+        public bool DaHet => SoLuongTon <= 0;
+    }
+
     // ===================== XỬ LÝ =====================
     public static class XuLy
     {
@@ -539,6 +562,23 @@ namespace BunDauQR
                                 LEFT JOIN dbo.PhienBan p ON p.MaBan=b.MaBan AND p.TrangThai=N'Mo'
                                 WHERE b.DaXoa=0";
             var banCu = BanHienTai;
+            var session = HttpContext.Current?.Session;
+
+            // Kiểm tra xem phiên hiện tại của khách có vừa được nhân viên dời sang bàn khác không
+            BanInfo banDaDoi = null;
+            if (banCu != null && banCu.MaPhien.HasValue)
+            {
+                banDaDoi = ToBan(Query(@"SELECT b.MaBan, b.TenBan, b.KhuVuc, b.MaQR, p.MaPhien
+                                         FROM dbo.PhienBan p
+                                         INNER JOIN dbo.Ban b ON b.MaBan=p.MaBan AND b.DaXoa=0
+                                         WHERE p.MaPhien=@p AND p.TrangThai=N'Mo'", P("@p", banCu.MaPhien.Value)));
+                if (banDaDoi != null && banDaDoi.MaBan != banCu.MaBan)
+                {
+                    CapNhatBanTrongPhien(banCu, banDaDoi);
+                    banCu = BanHienTai;
+                    if (session != null) session["KH_ThongBaoDoiBan"] = banDaDoi.TenBan;
+                }
+            }
 
             if (qr != null)
             {
@@ -548,6 +588,29 @@ namespace BunDauQR
                     var b = ToBan(Query(sql + " AND b.MaQR=@q", P("@q", g)));
                     if (b != null)
                     {
+                        // Nếu khách bấm F5 link QR bàn cũ sau khi nhân viên vừa dời sang bàn mới -> giữ nguyên ở bàn mới
+                        if (banDaDoi != null && banCu != null && banDaDoi.MaBan == banCu.MaBan && b.MaQR != banDaDoi.MaQR && !b.MaPhien.HasValue)
+                        {
+                            return null;
+                        }
+
+                        // Nếu khách đang có phiên mở ở bàn cũ (đã gọi món) và quét QR 1 bàn TRỐNG khác -> đề xuất tự dời bàn
+                        if (banCu != null && banCu.MaBan != b.MaBan && banCu.MaPhien.HasValue
+                            && !b.MaPhien.HasValue && LuotDaGui.Any(x => x.MaBan == banCu.MaBan))
+                        {
+                            var phienCuConMo = ToBan(Query(@"SELECT b.MaBan, b.TenBan, b.KhuVuc, b.MaQR, p.MaPhien
+                                                             FROM dbo.PhienBan p
+                                                             INNER JOIN dbo.Ban b ON b.MaBan=p.MaBan AND b.DaXoa=0
+                                                             WHERE p.MaPhien=@p AND p.TrangThai=N'Mo'", P("@p", banCu.MaPhien.Value)));
+                            if (phienCuConMo != null && phienCuConMo.MaBan == banCu.MaBan)
+                            {
+                                b.DaQuetQR = true;
+                                if (session != null) session["KH_DeXuatDoiBan"] = Tuple.Create(banCu, b);
+                                return null;
+                            }
+                        }
+
+                        if (session != null) session.Remove("KH_DeXuatDoiBan");
                         if (banCu != null && (banCu.MaQR != b.MaQR
                             || (banCu.MaPhien.HasValue && banCu.MaPhien != b.MaPhien)))
                             DatLaiGioVaLuotGoi();
@@ -582,6 +645,108 @@ namespace BunDauQR
 
             BanHienTai = null;
             return null;
+        }
+
+        internal static void CapNhatBanTrongPhien(BanInfo banCu, BanInfo banMoi)
+        {
+            if (banMoi == null) return;
+            banMoi.DaQuetQR = true;
+            if (banCu != null)
+            {
+                banMoi.MaPhien = banMoi.MaPhien ?? banCu.MaPhien;
+                banMoi.PhienDaXacNhan = banCu.PhienDaXacNhan;
+                foreach (var luot in LuotDaGui.Where(x => x.MaBan == banCu.MaBan))
+                    luot.MaBan = banMoi.MaBan;
+            }
+            BanHienTai = banMoi;
+        }
+
+        public static bool DoiBanPhien(Guid maPhien, int maBanCu, int maBanMoi, out string thongBao)
+        {
+            if (maBanCu <= 0 || maBanMoi <= 0 || maBanCu == maBanMoi)
+            {
+                thongBao = "Vui lòng chọn bàn đích khác với bàn hiện tại.";
+                return false;
+            }
+
+            using (var cn = MoKetNoi())
+            using (var tx = cn.BeginTransaction())
+            {
+                try
+                {
+                    int b1 = Math.Min(maBanCu, maBanMoi), b2 = Math.Max(maBanCu, maBanMoi);
+                    string tenCu = null, tenMoi = null;
+                    using (var cmdLock = Cmd(cn, tx,
+                        "SELECT MaBan, TenBan FROM dbo.Ban WITH (UPDLOCK, HOLDLOCK) WHERE MaBan IN (@b1, @b2) AND DaXoa = 0 ORDER BY MaBan",
+                        P("@b1", b1), P("@b2", b2)))
+                    using (var rd = cmdLock.ExecuteReader())
+                    {
+                        while (rd.Read())
+                        {
+                            int id = rd.GetInt32(0);
+                            if (id == maBanCu) tenCu = rd.GetString(1);
+                            if (id == maBanMoi) tenMoi = rd.GetString(1);
+                        }
+                    }
+
+                    if (tenCu == null || tenMoi == null)
+                    {
+                        tx.Rollback();
+                        thongBao = "Không tìm thấy bàn nguồn hoặc bàn đích.";
+                        return false;
+                    }
+
+                    object hasOld = Cmd(cn, tx,
+                        "SELECT 1 FROM dbo.PhienBan WHERE MaPhien = @p AND MaBan = @cu AND TrangThai = N'Mo'",
+                        P("@p", maPhien), P("@cu", maBanCu)).ExecuteScalar();
+                    if (hasOld == null)
+                    {
+                        tx.Rollback();
+                        thongBao = "Phiên của bàn cũ đã đóng hoặc đã được dời trước đó.";
+                        return false;
+                    }
+
+                    object hasTarget = Cmd(cn, tx,
+                        "SELECT 1 FROM dbo.PhienBan WHERE MaBan = @moi AND TrangThai = N'Mo'",
+                        P("@moi", maBanMoi)).ExecuteScalar();
+                    if (hasTarget != null)
+                    {
+                        tx.Rollback();
+                        thongBao = tenMoi + " hiện đang có khách. Vui lòng chọn bàn trống khác.";
+                        return false;
+                    }
+
+                    Cmd(cn, tx, "UPDATE dbo.PhienBan SET MaBan = @moi WHERE MaPhien = @p",
+                        P("@moi", maBanMoi), P("@p", maPhien)).ExecuteNonQuery();
+                    Cmd(cn, tx, "UPDATE dbo.Ban SET TrangThai = N'Trong' WHERE MaBan = @cu",
+                        P("@cu", maBanCu)).ExecuteNonQuery();
+                    Cmd(cn, tx, "UPDATE dbo.Ban SET TrangThai = N'DangDung' WHERE MaBan = @moi",
+                        P("@moi", maBanMoi)).ExecuteNonQuery();
+
+                    tx.Commit();
+                    thongBao = "Đã dời phiên từ " + tenCu + " sang " + tenMoi + ".";
+                    return true;
+                }
+                catch (SqlException ex)
+                {
+                    tx.Rollback();
+                    System.Diagnostics.Trace.TraceError("DoiBanPhien: {0}", ex);
+                    thongBao = "Không thể dời bàn lúc này. Vui lòng thử lại.";
+                    return false;
+                }
+            }
+        }
+
+        internal static void ChuyenSangBanMoiBoQuaCu(BanInfo banMoi)
+        {
+            var session = HttpContext.Current?.Session;
+            if (session != null) session.Remove("KH_DeXuatDoiBan");
+            DatLaiGioVaLuotGoi();
+            if (banMoi != null)
+            {
+                banMoi.DaQuetQR = true;
+                BanHienTai = banMoi;
+            }
         }
 
         private static void DatLaiGioVaLuotGoi()
@@ -708,6 +873,195 @@ namespace BunDauQR
         public static decimal TinhVat(decimal tamTinh) { return Math.Round(tamTinh * VatPercent / 100m, 0, MidpointRounding.AwayFromZero); }
 
         /// <summary>Lấy đơn hàng thuộc bàn hiện tại (để hiện màn hình "đã gửi bếp").</summary>
+        public static List<ChiTietMonDon> LayChiTietDon(long maDon, int maBan)
+        {
+            var dt = Query(@"SELECT c.MaChiTiet, c.MaDonHang, m.TenMon, c.SoLuong, c.DonGia, c.TrangThai, c.GhiChu
+                             FROM dbo.ChiTietDonHang c
+                             INNER JOIN dbo.MonAn m ON m.MaMon = c.MaMon
+                             INNER JOIN dbo.DonHang d ON d.MaDonHang = c.MaDonHang
+                             INNER JOIN dbo.PhienBan p ON p.MaPhien = d.MaPhien
+                             WHERE c.MaDonHang = @m AND p.MaBan = @b
+                             ORDER BY c.MaChiTiet ASC",
+                P("@m", maDon), P("@b", maBan));
+            var list = new List<ChiTietMonDon>();
+            foreach (DataRow r in dt.Rows)
+            {
+                list.Add(new ChiTietMonDon
+                {
+                    MaChiTiet = Convert.ToInt64(r["MaChiTiet"]),
+                    MaDonHang = Convert.ToInt64(r["MaDonHang"]),
+                    TenMon = Convert.ToString(r["TenMon"]),
+                    SoLuong = Convert.ToInt32(r["SoLuong"]),
+                    DonGia = Convert.ToDecimal(r["DonGia"]),
+                    TrangThai = Convert.ToString(r["TrangThai"]),
+                    GhiChu = r["GhiChu"] == DBNull.Value ? "" : Convert.ToString(r["GhiChu"])
+                });
+            }
+            return list;
+        }
+
+        public static bool HuyMonKhachHang(long maChiTiet, int maBan, out string thongBao)
+        {
+            if (maChiTiet <= 0 || maBan <= 0)
+            {
+                thongBao = "Thông tin món cần hủy không hợp lệ.";
+                return false;
+            }
+
+            using (var cn = MoKetNoi())
+            using (var tx = cn.BeginTransaction())
+            {
+                try
+                {
+                    long maDon = 0;
+                    string trangThaiMon = null, trangThaiDon = null, ghiChuCu = "", tenMon = "";
+
+                    using (var cmd = Cmd(cn, tx, @"
+                        SELECT c.MaDonHang, c.TrangThai, d.TrangThai, COALESCE(c.GhiChu, N''), m.TenMon
+                        FROM dbo.ChiTietDonHang c WITH (UPDLOCK)
+                        INNER JOIN dbo.DonHang d WITH (UPDLOCK) ON d.MaDonHang = c.MaDonHang
+                        INNER JOIN dbo.PhienBan p ON p.MaPhien = d.MaPhien AND p.TrangThai = N'Mo'
+                        INNER JOIN dbo.MonAn m ON m.MaMon = c.MaMon
+                        WHERE c.MaChiTiet = @ct AND p.MaBan = @b",
+                        P("@ct", maChiTiet), P("@b", maBan)))
+                    using (var rd = cmd.ExecuteReader())
+                    {
+                        if (rd.Read())
+                        {
+                            maDon = rd.GetInt64(0);
+                            trangThaiMon = rd.GetString(1);
+                            trangThaiDon = rd.GetString(2);
+                            ghiChuCu = rd.GetString(3);
+                            tenMon = rd.GetString(4);
+                        }
+                    }
+
+                    if (maDon == 0)
+                    {
+                        tx.Rollback();
+                        thongBao = "Không tìm thấy món trong phiên bàn hiện tại.";
+                        return false;
+                    }
+
+                    if (trangThaiMon != "ChoCheBien")
+                    {
+                        tx.Rollback();
+                        thongBao = trangThaiMon == "DangCheBien"
+                            ? "Món đang được bếp chế biến. Vui lòng gọi nhân viên để hỗ trợ đổi/hủy."
+                            : "Món này không thể hủy ở trạng thái hiện tại.";
+                        return false;
+                    }
+
+                    string gcMoi = string.IsNullOrWhiteSpace(ghiChuCu) ? "Khách hủy" : (ghiChuCu + " | Khách hủy");
+                    if (gcMoi.Length > 200) gcMoi = gcMoi.Substring(0, 200);
+
+                    Cmd(cn, tx, "UPDATE dbo.ChiTietDonHang SET TrangThai = N'DaHuy', GhiChu = @gc WHERE MaChiTiet = @ct",
+                        P("@gc", gcMoi), P("@ct", maChiTiet)).ExecuteNonQuery();
+
+                    TinhLaiTongTienDon(cn, tx, maDon, trangThaiDon);
+                    tx.Commit();
+                    thongBao = "Đã hủy món \"" + tenMon + "\".";
+                    return true;
+                }
+                catch (SqlException ex)
+                {
+                    tx.Rollback();
+                    System.Diagnostics.Trace.TraceError("HuyMonKhachHang: {0}", ex);
+                    thongBao = "Không thể hủy món lúc này. Vui lòng thử lại.";
+                    return false;
+                }
+            }
+        }
+
+        internal static void TinhLaiTongTienDon(SqlConnection cn, SqlTransaction tx, long maDon, string trangThaiDonHienTai)
+        {
+            Cmd(cn, tx, @"
+                UPDATE dbo.DonHang
+                SET TongTien = (
+                    SELECT ROUND(COALESCE(SUM(c.SoLuong * (c.DonGia + COALESCE(t.TongGia, 0))), 0) * (1 + @vat / 100.0), 0)
+                    FROM dbo.ChiTietDonHang c
+                    OUTER APPLY (SELECT SUM(tp.Gia) AS TongGia FROM dbo.ChiTietDonHangTopping tp WHERE tp.MaChiTiet = c.MaChiTiet) t
+                    WHERE c.MaDonHang = @dh AND c.TrangThai <> N'DaHuy'
+                )
+                WHERE MaDonHang = @dh",
+                P("@dh", maDon), P("@vat", VatPercent)).ExecuteNonQuery();
+
+            if (trangThaiDonHienTai != "DaThanhToan")
+            {
+                int conLai = Convert.ToInt32(Cmd(cn, tx,
+                    "SELECT COUNT(1) FROM dbo.ChiTietDonHang WHERE MaDonHang = @dh AND TrangThai <> N'DaHuy'",
+                    P("@dh", maDon)).ExecuteScalar());
+                if (conLai == 0)
+                    Cmd(cn, tx, "UPDATE dbo.DonHang SET TrangThai = N'DaHuy' WHERE MaDonHang = @dh", P("@dh", maDon)).ExecuteNonQuery();
+            }
+        }
+
+        public static decimal NguongCanhBaoTon(string donViTinh)
+        {
+            string dvt = (donViTinh ?? "").Trim().ToLowerInvariant();
+            if (dvt == "kg") return 5m;
+            if (dvt == "lít" || dvt == "lit") return 3m;
+            if (dvt == "miếng" || dvt == "lon" || dvt == "xấp" || dvt == "chục") return 20m;
+            return 10m;
+        }
+
+        public static List<NguyenLieuSapHetInfo> LayNguyenLieuSapHet()
+        {
+            var list = new List<NguyenLieuSapHetInfo>();
+            try
+            {
+                var dt = Query(@"
+                    SELECT nl.MaNguyenLieu, nl.TenNguyenLieu, nl.DonViTinh, nl.SoLuongTon
+                    FROM dbo.NguyenLieu nl
+                    ORDER BY nl.SoLuongTon ASC, nl.TenNguyenLieu ASC");
+
+                var dtMon = Query(@"
+                    SELECT dk.MaNguyenLieu, m.TenMon
+                    FROM dbo.DinhMucKho dk
+                    INNER JOIN dbo.MonAn m ON m.MaMon = dk.MaMon AND ISNULL(m.DaXoa, 0) = 0
+                    ORDER BY m.MaDanhMuc ASC, m.MaMon ASC");
+
+                var monTheoNL = new Dictionary<int, List<string>>();
+                foreach (DataRow rm in dtMon.Rows)
+                {
+                    int id = Convert.ToInt32(rm["MaNguyenLieu"]);
+                    List<string> ds;
+                    if (!monTheoNL.TryGetValue(id, out ds)) monTheoNL[id] = ds = new List<string>();
+                    ds.Add(Convert.ToString(rm["TenMon"]));
+                }
+
+                foreach (DataRow r in dt.Rows)
+                {
+                    string dvt = Convert.ToString(r["DonViTinh"] ?? "");
+                    decimal ton = Convert.ToDecimal(r["SoLuongTon"]);
+                    decimal nguong = NguongCanhBaoTon(dvt);
+                    if (ton <= nguong)
+                    {
+                        int maNL = Convert.ToInt32(r["MaNguyenLieu"]);
+                        List<string> dsMon;
+                        monTheoNL.TryGetValue(maNL, out dsMon);
+                        int soMon = dsMon == null ? 0 : dsMon.Count;
+                        string tenMon = dsMon == null || dsMon.Count == 0
+                            ? ""
+                            : string.Join(", ", dsMon.Take(4)) + (dsMon.Count > 4 ? (" +" + (dsMon.Count - 4) + " món") : "");
+
+                        list.Add(new NguyenLieuSapHetInfo
+                        {
+                            MaNguyenLieu = maNL,
+                            TenNguyenLieu = Convert.ToString(r["TenNguyenLieu"]),
+                            DonViTinh = Convert.ToString(r["DonViTinh"]),
+                            SoLuongTon = ton,
+                            NguongCanhBao = nguong,
+                            SoMonAnhHuong = soMon,
+                            TenCacMonAnhHuong = tenMon
+                        });
+                    }
+                }
+            }
+            catch { }
+            return list;
+        }
+
         public static DonInfo LayDon(long maDon, int maBan, string maYeuCauOnline = null)
         {
             var dt = Query(@"SELECT d.MaDonHang, d.PhuongThuc, d.TrangThai, d.TongTien,

@@ -86,6 +86,12 @@
                 <% if (HoaDonDaGui != null) { %>
                     <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Tổng hóa đơn", "Total bill") %> #<%: HoaDonDaGui.MaDonHang %></span><strong><%: BunDauQR.XuLy.Vnd(HoaDonDaGui.TongTien) %></strong></div>
                     <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Còn phải thu", "Balance due") %></span><strong><%: BunDauQR.XuLy.Vnd(ConPhaiThu) %></strong></div>
+                    <% if (TienHoanLai > 0) { %>
+                        <div class="mt-1 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-left text-xs text-amber-900">
+                            <strong><%= BunDauQR.KH.NgonNguKH.T("Cần hoàn lại khách:", "Refund due:") %> <%: BunDauQR.XuLy.Vnd(TienHoanLai) %></strong>
+                            <span class="block mt-0.5"><%= BunDauQR.KH.NgonNguKH.T("Vui lòng báo nhân viên để nhận lại tiền chênh lệch sau khi hủy món.", "Please notify staff to receive the refund for cancelled item(s).") %></span>
+                        </div>
+                    <% } %>
                     <p class="text-left text-sm text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Các lượt cùng bàn và cùng cách trả có thể được gộp vào một hóa đơn.", "Orders from the same table with the same payment method may be combined into one bill.") %></p>
                 <% } %>
             </div>
@@ -100,13 +106,37 @@
             <% } %>
             <% if (LuotHienTai != null) { %>
                 <div class="w-full text-left">
-                    <h3 class="font-bold"><%= BunDauQR.KH.NgonNguKH.T("Món trong lượt này", "Items in this round") %></h3>
-                    <ul class="list-disc pl-5">
-                        <% foreach (string mon in LuotHienTai.CacMon) { %><li><%: mon %></li><% } %>
-                    </ul>
+                    <h3 class="font-bold mb-2"><%= BunDauQR.KH.NgonNguKH.T("Trạng thái các món trong hóa đơn", "Dish status in this order") %></h3>
+                    <div class="flex flex-col gap-2">
+                        <asp:Repeater ID="rptDoneItems" runat="server" OnItemCommand="rptDoneItems_ItemCommand">
+                            <ItemTemplate>
+                                <div class="flex items-center justify-between gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low px-3 py-2.5 text-sm">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-on-surface <%# Convert.ToString(Eval("TrangThai")) == "DaHuy" ? "line-through opacity-60" : "" %>">
+                                            <%#: BunDauQR.KH.NgonNguKH.DichMon(Eval("TenMon")) %> × <%# Eval("SoLuong") %>
+                                        </div>
+                                        <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                                            <span class="px-2 py-0.5 rounded-full font-semibold <%# Convert.ToString(Eval("TrangThai")) == "DaHuy" ? "bg-rose-100 text-rose-700" : Convert.ToString(Eval("TrangThai")) == "DangCheBien" ? "bg-amber-100 text-amber-800" : Convert.ToString(Eval("TrangThai")) == "DaPhucVu" ? "bg-emerald-100 text-emerald-800" : "bg-surface-container text-on-surface-variant" %>">
+                                                <%#: TenTrangThaiMon(Eval("TrangThai")) %>
+                                            </span>
+                                            <asp:PlaceHolder runat="server" Visible='<%# Convert.ToString(Eval("TrangThai")) == "DangCheBien" %>'>
+                                                <span class="text-[11px] text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Gọi nhân viên nếu muốn đổi/hủy", "Ask staff to change/cancel") %></span>
+                                            </asp:PlaceHolder>
+                                        </div>
+                                    </div>
+                                    <asp:LinkButton ID="btnHuyMonKH" runat="server" CommandName="huy" CommandArgument='<%# Eval("MaChiTiet") %>'
+                                        Visible='<%# Convert.ToString(Eval("TrangThai")) == "ChoCheBien" %>' CausesValidation="false"
+                                        OnClientClick='<%# BunDauQR.KH.NgonNguKH.T("return confirm(\"Bạn muốn hủy món này? (Bếp chưa chế biến)\");", "return confirm(\"Cancel this dish? (Kitchen has not started cooking)\");") %>'
+                                        CssClass="shrink-0 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold transition-colors">
+                                        <%= BunDauQR.KH.NgonNguKH.T("Hủy món", "Cancel") %>
+                                    </asp:LinkButton>
+                                </div>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                    </div>
                 </div>
-                <% if (!DaThanhToan && !DonDaHuy) { %>
-                    <a class="inline-flex min-h-11 items-center font-semibold text-primary underline" href='<%: ResolveUrl(UrlLuotGoi(LuotHienTai)) %>'><%= BunDauQR.KH.NgonNguKH.T("Cập nhật trạng thái hóa đơn", "Refresh bill status") %></a>
+                <% if (!DonDaHuy) { %>
+                    <a class="inline-flex min-h-11 items-center font-semibold text-primary underline" href='<%: ResolveUrl(UrlLuotGoi(LuotHienTai)) %>'><%= BunDauQR.KH.NgonNguKH.T("Cập nhật trạng thái món &amp; hóa đơn", "Refresh dish &amp; bill status") %></a>
                 <% } %>
             <% } %>
             <% if (LuotTrenThietBi.Length > 1) { %>

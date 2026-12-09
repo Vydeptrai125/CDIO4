@@ -57,6 +57,7 @@ namespace BunDauQR.boPhanBep
         public int soDangCheBien { get; set; }
         public List<DonChoKeyDto> donChoItems { get; set; }
         public List<DonMoiDto> danhSachDon { get; set; }
+        public List<NguyenLieuCanhBaoDto> nguyenLieuSapHet { get; set; }
     }
 
     public class DanhSachMonTrangThaiResponseDto
@@ -67,6 +68,16 @@ namespace BunDauQR.boPhanBep
         public int soDangCheBien { get; set; }
         public List<DonChoKeyDto> donChoItems { get; set; }
         public List<MonCheBienDto> danhSach { get; set; }
+        public List<NguyenLieuCanhBaoDto> nguyenLieuSapHet { get; set; }
+    }
+
+    public class NguyenLieuCanhBaoDto
+    {
+        public int maNguyenLieu { get; set; }
+        public string tenNguyenLieu { get; set; }
+        public string donViTinh { get; set; }
+        public decimal soLuongTon { get; set; }
+        public bool daHet { get; set; }
     }
 
     public class KetQuaThaoTacBepDto
@@ -307,7 +318,8 @@ namespace BunDauQR.boPhanBep
                         soChoCheBien = stats.soChoCheBien,
                         soDangCheBien = stats.soDangCheBien,
                         donChoItems = stats.donChoItems,
-                        danhSachDon = orderList
+                        danhSachDon = orderList,
+                        nguyenLieuSapHet = LayCanhBaoKhoDto()
                     };
                 }
             }
@@ -339,7 +351,8 @@ namespace BunDauQR.boPhanBep
                         soChoCheBien = stats.soChoCheBien,
                         soDangCheBien = stats.soDangCheBien,
                         donChoItems = stats.donChoItems,
-                        danhSach = items
+                        danhSach = items,
+                        nguyenLieuSapHet = LayCanhBaoKhoDto()
                     };
                 }
             }
@@ -420,6 +433,7 @@ namespace BunDauQR.boPhanBep
                     }
 
                     var statsOk = LayThongKeMenuInternal(conn);
+                    System.Threading.Tasks.Task.Run(() => CanhBaoKhoService.KiemTraVaGuiEmailTuDong());
                     return new KetQuaThaoTacBepDto
                     {
                         ok = true,
@@ -440,6 +454,108 @@ namespace BunDauQR.boPhanBep
                     maLoi = "LOI_HE_THONG",
                     maChiTiet = maChiTiet,
                     thongBao = "Không thể cập nhật, vui lòng thử lại."
+                };
+            }
+        }
+
+        private static List<NguyenLieuCanhBaoDto> LayCanhBaoKhoDto()
+        {
+            return XuLy.LayNguyenLieuSapHet().Select(x => new NguyenLieuCanhBaoDto
+            {
+                maNguyenLieu = x.MaNguyenLieu,
+                tenNguyenLieu = x.TenNguyenLieu,
+                donViTinh = x.DonViTinh,
+                soLuongTon = x.SoLuongTon,
+                daHet = x.DaHet
+            }).ToList();
+        }
+
+        public static KetQuaThaoTacBepDto HuyChiTietMon(long maChiTiet, string lyDo, bool choPhepDangLam)
+        {
+            if (maChiTiet <= 0)
+                return new KetQuaThaoTacBepDto { ok = false, maLoi = "MA_KHONG_HOP_LE", thongBao = "Mã món không hợp lệ." };
+
+            string reason = (lyDo ?? "").Trim();
+            if (string.IsNullOrEmpty(reason)) reason = "Bếp hủy món";
+            if (reason.Length > 100) reason = reason.Substring(0, 100);
+
+            try
+            {
+                using (var conn = XuLy.MoKetNoi())
+                using (var tx = conn.BeginTransaction())
+                {
+                    long maDon = 0;
+                    string trangThaiMon = null, trangThaiDon = null, ghiChuCu = "", tenMon = "", tenBan = "";
+
+                    using (var cmd = new SqlCommand(@"
+                        SELECT ct.MaDonHang, ct.TrangThai, dh.TrangThai, COALESCE(ct.GhiChu, N''), m.TenMon, b.TenBan
+                        FROM dbo.ChiTietDonHang ct WITH (UPDLOCK)
+                        INNER JOIN dbo.DonHang dh WITH (UPDLOCK) ON dh.MaDonHang = ct.MaDonHang
+                        INNER JOIN dbo.PhienBan pb ON pb.MaPhien = dh.MaPhien AND pb.TrangThai = N'Mo'
+                        INNER JOIN dbo.Ban b ON b.MaBan = pb.MaBan AND b.DaXoa = 0
+                        INNER JOIN dbo.MonAn m ON m.MaMon = ct.MaMon
+                        WHERE ct.MaChiTiet = @MaChiTiet", conn, tx))
+                    {
+                        cmd.Parameters.Add("@MaChiTiet", SqlDbType.BigInt).Value = maChiTiet;
+                        using (var rd = cmd.ExecuteReader())
+                        {
+                            if (rd.Read())
+                            {
+                                maDon = rd.GetInt64(0);
+                                trangThaiMon = rd.GetString(1);
+                                trangThaiDon = rd.GetString(2);
+                                ghiChuCu = rd.GetString(3);
+                                tenMon = rd.GetString(4);
+                                tenBan = rd.GetString(5);
+                            }
+                        }
+                    }
+
+                    bool hopLe = trangThaiMon == "ChoCheBien" || (choPhepDangLam && trangThaiMon == "DangCheBien");
+                    if (maDon == 0 || !hopLe)
+                    {
+                        tx.Rollback();
+                        return new KetQuaThaoTacBepDto
+                        {
+                            ok = false, maLoi = "KHONG_THE_HUY", maChiTiet = maChiTiet,
+                            thongBao = "Món không còn ở trạng thái cho phép hủy."
+                        };
+                    }
+
+                    string gcMoi = string.IsNullOrWhiteSpace(ghiChuCu) ? ("Hủy: " + reason) : (ghiChuCu + " | Hủy: " + reason);
+                    if (gcMoi.Length > 200) gcMoi = gcMoi.Substring(0, 200);
+
+                    using (var cmdUpd = new SqlCommand("UPDATE dbo.ChiTietDonHang SET TrangThai = N'DaHuy', GhiChu = @gc WHERE MaChiTiet = @id", conn, tx))
+                    {
+                        cmdUpd.Parameters.Add("@gc", SqlDbType.NVarChar, 200).Value = gcMoi;
+                        cmdUpd.Parameters.Add("@id", SqlDbType.BigInt).Value = maChiTiet;
+                        cmdUpd.ExecuteNonQuery();
+                    }
+
+                    XuLy.TinhLaiTongTienDon(conn, tx, maDon, trangThaiDon);
+                    tx.Commit();
+
+                    var statsOk = LayThongKeMenuInternal(conn);
+                    System.Threading.Tasks.Task.Run(() => CanhBaoKhoService.KiemTraVaGuiEmailTuDong());
+                    return new KetQuaThaoTacBepDto
+                    {
+                        ok = true,
+                        maChiTiet = maChiTiet,
+                        tenBan = tenBan,
+                        tenMon = tenMon,
+                        thongBao = string.Format("Đã hủy món {0} ({1}) — Lý do: {2}", tenMon, tenBan, reason),
+                        soChoCheBien = statsOk.soChoCheBien,
+                        soDangCheBien = statsOk.soDangCheBien,
+                        donChoItems = statsOk.donChoItems
+                    };
+                }
+            }
+            catch
+            {
+                return new KetQuaThaoTacBepDto
+                {
+                    ok = false, maLoi = "HUY_THAT_BAI", maChiTiet = maChiTiet,
+                    thongBao = "Không thể hủy món lúc này. Vui lòng thử lại."
                 };
             }
         }
@@ -737,6 +853,7 @@ namespace BunDauQR.boPhanBep
                         };
 
                     var statsOk = LayThongKeMenuInternal(conn);
+                    System.Threading.Tasks.Task.Run(() => CanhBaoKhoService.KiemTraVaGuiEmailTuDong());
                     return new KetQuaThaoTacBepDto
                     {
                         ok = true,

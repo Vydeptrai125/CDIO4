@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Đang chế biến" Language="C#" MasterPageFile="~/boPhanBep/DashboardBep.Master" AutoEventWireup="true" CodeBehind="DangCheBien.aspx.cs" Inherits="BunDauQR.boPhanBep.DangCheBien" %>
+<%@ Page Title="Đang chế biến" Language="C#" MasterPageFile="~/boPhanBep/DashboardBep.Master" AutoEventWireup="true" CodeBehind="DangCheBien.aspx.cs" Inherits="BunDauQR.boPhanBep.DangCheBien" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server" />
 
@@ -172,11 +172,18 @@
                                 '</span>' +
                             '</td>' +
                             '<td class="py-4 px-5 align-top text-right">' +
-                                '<button type="button" ' + (isBusy ? "disabled" : "") + ' onclick="DangCheBienPage.daXong(' + it.maChiTiet + ')" ' +
-                                    'class="min-h-[46px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-[#ffffff] rounded-xl font-bold text-[15px] shadow-sm transition-all active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap">' +
-                                    '<span class="material-symbols-outlined text-[21px]">done_all</span>' +
-                                    '<span>Đã xong</span>' +
-                                '</button>' +
+                                '<div class="flex flex-wrap items-center justify-end gap-2">' +
+                                    '<button type="button" ' + (isBusy ? "disabled" : "") + ' onclick="DangCheBienPage.daXong(' + it.maChiTiet + ')" ' +
+                                        'class="min-h-[46px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-[#ffffff] rounded-xl font-bold text-[15px] shadow-sm transition-all active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap">' +
+                                        '<span class="material-symbols-outlined text-[21px]">done_all</span>' +
+                                        '<span>Đã xong</span>' +
+                                    '</button>' +
+                                    '<button type="button" ' + (isBusy ? "disabled" : "") + ' onclick="DangCheBienPage.huyMon(' + it.maChiTiet + ')" ' +
+                                        'class="min-h-[46px] px-3.5 py-2.5 bg-rose-50 hover:bg-rose-600 disabled:opacity-60 text-rose-700 hover:text-white border border-rose-200 rounded-xl font-semibold text-[14px] transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap">' +
+                                        '<span class="material-symbols-outlined text-[19px]">cancel</span>' +
+                                        '<span>Hủy món</span>' +
+                                    '</button>' +
+                                '</div>' +
                             '</td>' +
                         '</tr>'
                     );
@@ -274,8 +281,38 @@
                 setInterval(function () { taiDuLieu(false); }, POLL_MS);
             });
 
+            async function huyMon(maChiTiet) {
+                if (state.busyIds.has(maChiTiet)) return;
+                const lyDo = window.prompt("Nhập lý do hủy món ĐANG CHẾ BIẾN:", "Khách đổi ý / Chế biến lỗi");
+                if (lyDo === null) return;
+                if (!lyDo.trim()) {
+                    BepCommon.hienThongBao("Vui lòng nhập lý do hủy món đang chế biến.", "loi");
+                    return;
+                }
+                state.busyIds.add(maChiTiet);
+                veBang();
+                try {
+                    const res = await BepCommon.goiWebMethod("DangCheBien.aspx/HuyMon", { maChiTiet: maChiTiet, lyDo: lyDo });
+                    BepCommon.capNhatTrangThaiKetNoi(true);
+                    if (res && res.ok) {
+                        state.items = state.items.filter(function (x) { return x.maChiTiet !== maChiTiet; });
+                        BepCommon.capNhatSoLuongMenu(res);
+                        BepCommon.hienThongBao(res.thongBao || "Đã hủy món đang chế biến.", "thanh-cong");
+                    } else {
+                        BepCommon.hienThongBao((res && res.thongBao) || "Không thể hủy món.", "loi");
+                    }
+                } catch (e) {
+                    BepCommon.capNhatTrangThaiKetNoi(false);
+                    BepCommon.hienThongBao("Không thể kết nối máy chủ.", "loi");
+                } finally {
+                    state.busyIds.delete(maChiTiet);
+                    veBang();
+                }
+            }
+
             return {
-                daXong: daXong
+                daXong: daXong,
+                huyMon: huyMon
             };
         })();
     </script>

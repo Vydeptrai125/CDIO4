@@ -23,6 +23,11 @@ namespace BunDauQR.KH
         /// litQrError control.
         /// </summary>
         protected global::System.Web.UI.WebControls.Literal litQrError;
+        protected global::System.Web.UI.WebControls.Panel pnlDoiBan;
+        protected global::System.Web.UI.WebControls.Literal litDoiBanDesc;
+        protected global::System.Web.UI.WebControls.LinkButton btnXacNhanDoiBanKH;
+        protected global::System.Web.UI.WebControls.Literal litBtnDoiBan;
+        protected global::System.Web.UI.WebControls.LinkButton btnBoQuaDoiBanKH;
 
         /// <summary>
         /// litKhuVucTop control.

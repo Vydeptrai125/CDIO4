@@ -44,5 +44,14 @@ namespace BunDauQR.boPhanBep
                 return PhanQuyen.TuChoiApi<KetQuaThaoTacBepDto>();
             return BepService.BaoHetMon(maMon);
         }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static KetQuaThaoTacBepDto HuyMon(long maChiTiet, string lyDo)
+        {
+            if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.Bep))
+                return PhanQuyen.TuChoiApi<KetQuaThaoTacBepDto>();
+            return BepService.HuyChiTietMon(maChiTiet, lyDo, false);
+        }
     }
 }

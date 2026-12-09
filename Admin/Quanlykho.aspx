@@ -228,11 +228,11 @@
                             <HeaderStyle CssClass="py-3.5 px-4 text-center text-[11px] font-bold uppercase tracking-wider w-32" />
                             <ItemStyle CssClass="py-4 px-4 text-center whitespace-nowrap" />
                             <ItemTemplate>
-                                <span class='<%# Convert.ToDecimal(Eval("SoLuongTon")) <= 25
+                                <span class='<%# LaSapHet(Eval("SoLuongTon"), Eval("DonViTinh"))
                                     ? "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 ring-1 ring-rose-200"
                                     : "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" %>'>
-                                    <span class='<%# Convert.ToDecimal(Eval("SoLuongTon")) <= 25 ? "w-1.5 h-1.5 rounded-full bg-rose-500" : "w-1.5 h-1.5 rounded-full bg-emerald-500" %>'></span>
-                                    <span><%# Convert.ToDecimal(Eval("SoLuongTon")) <= 25 ? "Sắp hết" : "Đủ dùng" %></span>
+                                    <span class='<%# LaSapHet(Eval("SoLuongTon"), Eval("DonViTinh")) ? "w-1.5 h-1.5 rounded-full bg-rose-500" : "w-1.5 h-1.5 rounded-full bg-emerald-500" %>'></span>
+                                    <span><%# Convert.ToDecimal(Eval("SoLuongTon")) <= 0 ? "Đã hết" : (LaSapHet(Eval("SoLuongTon"), Eval("DonViTinh")) ? "Sắp hết" : "Đủ dùng") %></span>
                                 </span>
                             </ItemTemplate>
                         </asp:TemplateField>
@@ -666,6 +666,67 @@
                         </asp:TemplateField>
                     </Columns>
                 </asp:GridView>
+            </div>
+        </section>
+
+        <!-- ===== PHẦN 4: CÀI ĐẶT EMAIL NHẬN CẢNH BÁO TỒN KHO ===== -->
+        <section id="cai-dat-email" class="bg-white rounded-2xl shadow-card border border-outline-variant/60 overflow-hidden">
+            <div class="px-6 py-4 border-b border-outline-variant/50 bg-gradient-to-b from-surface-container-low/70 to-white flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">mail</span>
+                </span>
+                <div>
+                    <h2 class="font-display font-bold text-sm text-on-surface">4. Cài đặt Email nhận cảnh báo nguyên liệu sắp hết</h2>
+                    <p class="text-[11px] text-on-surface-variant">Tự nhập Email muốn nhận thông báo (có thể nhập nhiều email, cách nhau bằng dấu phẩy). Dùng Gmail + App Password 16 ký tự để gửi.</p>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="<%= Txt_EmailNhan.ClientID %>" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            Email nhận cảnh báo <span class="text-error">*</span>
+                        </label>
+                        <asp:TextBox ID="Txt_EmailNhan" runat="server" MaxLength="300" autocomplete="off"
+                            placeholder="VD: chuquan@gmail.com, quanly@gmail.com"
+                            CssClass="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-xl text-sm font-medium text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary" />
+                    </div>
+                    <div>
+                        <label for="<%= Txt_SmtpUser.ClientID %>" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            Gmail gửi đi (SMTP)
+                        </label>
+                        <asp:TextBox ID="Txt_SmtpUser" runat="server" MaxLength="150" autocomplete="off"
+                            placeholder="VD: bundau.alert@gmail.com"
+                            CssClass="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-xl text-sm font-medium text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary" />
+                    </div>
+                    <div>
+                        <label for="<%= Txt_SmtpPass.ClientID %>" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">
+                            App Password Gmail (16 ký tự)
+                        </label>
+                        <asp:TextBox ID="Txt_SmtpPass" runat="server" TextMode="Password" MaxLength="100" autocomplete="new-password"
+                            placeholder="Để trống nếu giữ nguyên mật khẩu đã lưu"
+                            CssClass="w-full px-4 py-2.5 bg-white border border-outline-variant rounded-xl text-sm font-medium text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-on-surface cursor-pointer select-none">
+                        <asp:CheckBox ID="Chk_TuDongEmail" runat="server" Checked="true" CssClass="accent-primary" />
+                        <span>Tự động gửi Email khi kho tụt xuống ngưỡng cảnh báo hoặc khi Bếp bấm "Báo Admin nhập gấp"</span>
+                    </label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <asp:LinkButton ID="Btn_GuiThuEmail" runat="server" OnClick="Btn_GuiThuEmail_Click" CausesValidation="false"
+                            CssClass="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-primary border border-outline-variant text-xs font-bold transition-all">
+                            <span class="material-symbols-outlined text-[17px]">send</span>
+                            <span>Gửi thử Email ngay</span>
+                        </asp:LinkButton>
+                        <asp:LinkButton ID="Btn_LuuEmail" runat="server" OnClick="Btn_LuuEmail_Click" CausesValidation="false"
+                            CssClass="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary-container to-primary hover:opacity-95 text-white text-xs font-bold shadow-md shadow-primary/20 transition-all">
+                            <span class="material-symbols-outlined text-[17px]">save</span>
+                            <span>Lưu cài đặt Email</span>
+                        </asp:LinkButton>
+                    </div>
+                </div>
             </div>
         </section>
 

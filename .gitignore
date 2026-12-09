@@ -11,6 +11,7 @@ packages/
 # Local SQL Server database files (use SQL scripts instead)
 App_Data/*.mdf
 App_Data/*.ldf
+App_Data/CanhBaoKhoEmail.json
 
 # Publish profiles with local paths
 Properties/PublishProfiles/*.pubxml.user

@@ -96,6 +96,7 @@ namespace BunDauQR.KH
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Literal litDoneTien;
+        protected global::System.Web.UI.WebControls.Repeater rptDoneItems;
 
         /// <summary>
         /// pnlPay control.

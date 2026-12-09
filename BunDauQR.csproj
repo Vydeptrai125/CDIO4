@@ -269,6 +269,7 @@
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="XuLy.cs" />
+    <Compile Include="CanhBaoKhoService.cs" />
     <Compile Include="DiaChiCongKhai.cs" />
     <Compile Include="NhanVien\DangNhap.aspx.cs">
       <DependentUpon>DangNhap.aspx</DependentUpon>

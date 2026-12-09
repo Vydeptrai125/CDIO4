@@ -158,6 +158,20 @@
                 <h2><asp:Literal ID="litQrError" runat="server" /></h2>
                 <p><%= BunDauQR.KH.NgonNguKH.T("Vui lòng quét lại mã QR tại bàn hoặc liên hệ nhân viên.", "Please scan the table QR code again or ask a staff member for help.") %></p>
             </asp:Panel>
+            <asp:Panel ID="pnlDoiBan" runat="server" Visible="false" CssClass="menu-alert" role="region">
+                <h2><%= BunDauQR.KH.NgonNguKH.T("Bạn vừa quét mã QR của một bàn trống khác", "You scanned another empty table's QR code") %></h2>
+                <p><asp:Literal ID="litDoiBanDesc" runat="server" /></p>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem;">
+                    <asp:LinkButton ID="btnXacNhanDoiBanKH" runat="server" OnClick="btnXacNhanDoiBanKH_Click" CausesValidation="false"
+                        style="display:inline-flex;align-items:center;min-height:40px;padding:.35rem .85rem;border-radius:.55rem;background:#780016;color:#fff;font-weight:700;font-size:.84rem;text-decoration:none;">
+                        <asp:Literal ID="litBtnDoiBan" runat="server" />
+                    </asp:LinkButton>
+                    <asp:LinkButton ID="btnBoQuaDoiBanKH" runat="server" OnClick="btnBoQuaDoiBanKH_Click" CausesValidation="false"
+                        style="display:inline-flex;align-items:center;min-height:40px;padding:.35rem .85rem;border-radius:.55rem;background:#fff;color:#780016;border:1px solid #d6c8c4;font-weight:650;font-size:.84rem;text-decoration:none;">
+                        <%= BunDauQR.KH.NgonNguKH.T("Bỏ qua, mở bàn mới", "Skip, start fresh") %>
+                    </asp:LinkButton>
+                </div>
+            </asp:Panel>
             <asp:Panel ID="pnlMsg" runat="server" ClientIDMode="Static" Visible="false" role="status"><asp:Literal ID="litMsg" runat="server" /></asp:Panel>
 
         </div>

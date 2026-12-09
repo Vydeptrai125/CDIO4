@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Web;
 using System.Web.Script.Services;
 using System.Web.Services;
@@ -25,6 +25,24 @@ namespace BunDauQR.boPhanBep
             if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.Bep))
                 return PhanQuyen.TuChoiApi<DonMoiResponseDto>();
             return BepService.LayDanhSachDonMoi();
+        }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static object BaoAdminNhapGap(string ghiChu)
+        {
+            var session = HttpContext.Current.Session;
+            if (!PhanQuyen.ChoPhep(session, PhanQuyen.Bep))
+                return new { ok = false, thongBao = "Không có quyền thực hiện." };
+
+            string nguoiGui = Convert.ToString(session["HoTen"] ?? session["TenDangNhap"] ?? "Bộ phận Bếp");
+            string emailMsg;
+            CanhBaoKhoService.TaoYeuCauTuBep(nguoiGui, ghiChu, out emailMsg);
+            return new
+            {
+                ok = true,
+                thongBao = "Đã gửi thông báo nhập hàng gấp lên Admin!" + (emailMsg.Contains("thành công") ? " (Đã gửi Email)" : "")
+            };
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Web;
 using System.Web.Script.Services;
 using System.Web.Services;
@@ -38,6 +38,19 @@ namespace BunDauQR.nhanVienPhucVu
             if (maBan <= 0 || !Guid.TryParse(maPhien, out phien))
                 return new KetQuaThaoTacPhucVuDto { thongBao = "Phiên bàn không hợp lệ. Vui lòng làm mới danh sách." };
             return PhucVuService.DonBan(maBan, phien, Convert.ToInt32(session["MaTaiKhoan"]));
+        }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static KetQuaThaoTacPhucVuDto DoiBan(int maBanCu, string maPhien, int maBanMoi)
+        {
+            var session = HttpContext.Current.Session;
+            if (!PhanQuyen.ChoPhep(session, PhanQuyen.NhanVien))
+                return PhanQuyen.TuChoiApi<KetQuaThaoTacPhucVuDto>();
+            Guid phien;
+            if (maBanCu <= 0 || maBanMoi <= 0 || !Guid.TryParse(maPhien, out phien))
+                return new KetQuaThaoTacPhucVuDto { thongBao = "Thông tin bàn hoặc phiên không hợp lệ." };
+            return PhucVuService.DoiBan(maBanCu, phien, maBanMoi);
         }
 
         [WebMethod(EnableSession = true)]

@@ -128,10 +128,13 @@
                     </a>
 
                     <% if (LaQuanTri) { %>
-                    <a class='<%= NavClass("QuanLyKho") %>'
+                    <a class='<%= NavClass("QuanLyKho") %> justify-between'
                        href='<%= ResolveUrl("~/Admin/Quanlykho.aspx") %>'>
-                        <span class="material-symbols-outlined text-[20px]">inventory_2</span>
-                        <span>Quản lý kho</span>
+                        <span class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+                            <span>Quản lý kho</span>
+                        </span>
+                        <span id="sidebarStockBadge" class='<%= TongCanhBaoKho > 0 ? "min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold inline-flex items-center justify-center" : "hidden" %>'><%: TongCanhBaoKho %></span>
                     </a>
 
                     <a class='<%= NavClass("QuanLyDanhGia") %>'
@@ -189,6 +192,82 @@
                 <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
                     <asp:ContentPlaceHolder ID="HeaderActionsContent" runat="server"></asp:ContentPlaceHolder>
 
+                    <% if (LaQuanTri) { %>
+                    <div class="relative" id="adminStockNotifWrap">
+                        <button type="button" onclick="toggleStockNotif()" aria-label="Thông báo kho nguyên liệu"
+                                class="relative inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-container-low hover:bg-primary-soft text-on-surface hover:text-primary border border-outline-variant/70 transition-all cursor-pointer">
+                            <span class="material-symbols-outlined text-[20px]">notifications</span>
+                            <span id="adminBellBadge" class='<%= TongCanhBaoKho > 0 ? "absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm" : "hidden" %>'><%: TongCanhBaoKho %></span>
+                        </button>
+                        <div id="adminStockNotifDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-[420px] rounded-2xl bg-white border border-outline-variant shadow-xl z-50 overflow-hidden">
+                            <div class="px-4 py-3 bg-surface-container-low/80 border-b border-outline-variant/60 flex items-center justify-between gap-2">
+                                <span class="font-display font-bold text-xs uppercase tracking-wider text-on-surface">Cảnh báo tồn kho</span>
+                                <span id="adminBellSummary" class="text-xs font-bold <%: TongCanhBaoKho > 0 ? "text-rose-700" : "text-emerald-700" %>">
+                                    <%: NguyenLieuSapHet.Count > 0 ? (NguyenLieuSapHet.Count + " nguyên liệu cần nhập") : "Kho ổn định" %>
+                                </span>
+                            </div>
+
+                            <!-- Yêu cầu nhập gấp từ Bếp -->
+                            <div id="adminKitchenUrgentWrap" class='<%= YeuCauTuBep.Count > 0 ? "border-b border-rose-200 bg-rose-50/70" : "hidden" %>'>
+                                <div class="px-4 py-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-rose-800">
+                                    <span>🔥 Yêu cầu nhập gấp từ Bếp</span>
+                                    <button type="button" onclick="clearKitchenAlerts()" class="underline hover:text-rose-950 cursor-pointer">Đã xử lý</button>
+                                </div>
+                                <div id="adminKitchenUrgentList" class="px-4 pb-2.5 space-y-1.5">
+                                    <% foreach (var yc in YeuCauTuBep) { %>
+                                        <div class="rounded-lg bg-white border border-rose-200 px-3 py-2 text-xs">
+                                            <div class="flex items-center justify-between gap-2 font-bold text-rose-800">
+                                                <span><%: yc.NguoiGui %></span>
+                                                <span class="text-[10px] text-on-surface-variant"><%: yc.ThoiGian %></span>
+                                            </div>
+                                            <div class="text-on-surface mt-0.5"><%: yc.GhiChu %></div>
+                                            <div class="text-[11px] text-on-surface-variant mt-0.5"><%: yc.DanhSachNL %></div>
+                                        </div>
+                                    <% } %>
+                                </div>
+                            </div>
+
+                            <!-- Danh sách nguyên liệu sắp hết + ảnh hưởng món + nút Nhập ngay -->
+                            <div id="adminLowStockList" class="max-h-72 overflow-y-auto divide-y divide-outline-variant/40">
+                                <% if (NguyenLieuSapHet.Count == 0) { %>
+                                    <div class="p-5 text-center text-xs text-on-surface-variant">Tất cả nguyên liệu đều đang đủ dùng.</div>
+                                <% } else { foreach (var nl in NguyenLieuSapHet) { %>
+                                    <div class="px-4 py-2.5 flex items-start justify-between gap-2.5 text-xs <%: nl.DaHet ? "bg-rose-50/60" : "" %>">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="font-bold text-on-surface"><%: nl.TenNguyenLieu %></span>
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold <%: nl.DaHet ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-800" %>">
+                                                    <%: nl.DaHet ? "Đã hết" : ("Còn " + string.Format("{0:0.###}", nl.SoLuongTon) + " " + nl.DonViTinh) %>
+                                                </span>
+                                            </div>
+                                            <% if (nl.SoMonAnhHuong > 0) { %>
+                                                <div class="text-[11px] text-rose-700 mt-0.5 font-medium">Ảnh hưởng <%: nl.SoMonAnhHuong %> món: <%: nl.TenCacMonAnhHuong %></div>
+                                            <% } else { %>
+                                                <div class="text-[11px] text-on-surface-variant mt-0.5">Ngưỡng cảnh báo: ≤ <%: string.Format("{0:0.###}", nl.NguongCanhBao) %> <%: nl.DonViTinh %></div>
+                                            <% } %>
+                                        </div>
+                                        <a href='<%= ResolveUrl("~/Admin/Quanlykho.aspx") %>?nhap=<%: nl.MaNguyenLieu %>'
+                                           class="shrink-0 px-2.5 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-white text-[11px] font-bold transition-colors">
+                                            Nhập ngay
+                                        </a>
+                                    </div>
+                                <% } } %>
+                            </div>
+
+                            <div class="px-4 py-2.5 bg-surface-container-low/60 border-t border-outline-variant/50 flex items-center justify-between gap-2">
+                                <a href='<%= ResolveUrl("~/Admin/Quanlykho.aspx") %>#cai-dat-email' class="inline-flex items-center gap-1 text-xs font-semibold text-on-surface-variant hover:text-primary">
+                                    <span class="material-symbols-outlined text-[15px]">mail</span>
+                                    <span>Cài đặt Email</span>
+                                </a>
+                                <a href='<%= ResolveUrl("~/Admin/Quanlykho.aspx") %>' class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">
+                                    <span>Mở Quản lý kho</span>
+                                    <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <% } %>
+
                     <a href='<%= ResolveUrl("~/KH/Menu.aspx") %>' target="_blank"
                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-soft text-primary ring-1 ring-primary/15 hover:bg-primary-container hover:text-white text-xs font-semibold transition-all">
                         <span class="material-symbols-outlined text-[16px]">open_in_new</span>
@@ -223,6 +302,128 @@
         </div>
 
         <script>
+            function toggleStockNotif() {
+                var dd = document.getElementById('adminStockNotifDropdown');
+                if (dd) dd.classList.toggle('hidden');
+            }
+            document.addEventListener('click', function (e) {
+                var wrap = document.getElementById('adminStockNotifWrap');
+                var dd = document.getElementById('adminStockNotifDropdown');
+                if (wrap && dd && !wrap.contains(e.target)) dd.classList.add('hidden');
+            });
+
+            <% if (LaQuanTri) { %>
+            (function () {
+                var pollUrl = '<%= ResolveUrl("~/Admin/Quanlykho.aspx/LayThongBaoKho") %>';
+                var clearUrl = '<%= ResolveUrl("~/Admin/Quanlykho.aspx/XoaThongBaoBep") %>';
+                var khoUrl = '<%= ResolveUrl("~/Admin/Quanlykho.aspx") %>';
+                var lastAlertId = <%= YeuCauTuBep.Count > 0 ? YeuCauTuBep[0].Id : 0 %>;
+
+                function esc(s) {
+                    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                }
+
+                function playChime() {
+                    try {
+                        var AC = window.AudioContext || window.webkitAudioContext;
+                        if (!AC) return;
+                        var ctx = new AC();
+                        var o = ctx.createOscillator(), g = ctx.createGain();
+                        o.type = 'sine'; o.frequency.setValueAtTime(880, ctx.currentTime);
+                        g.gain.setValueAtTime(0.001, ctx.currentTime);
+                        g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.02);
+                        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                        o.connect(g); g.connect(ctx.destination);
+                        o.start(); o.stop(ctx.currentTime + 0.36);
+                    } catch (e) { }
+                }
+
+                function showUrgentToast(title, body) {
+                    var el = document.getElementById('adminLiveAlertToast');
+                    if (!el) {
+                        el = document.createElement('div');
+                        el.id = 'adminLiveAlertToast';
+                        el.className = 'fixed top-20 right-5 z-50 max-w-sm rounded-2xl bg-rose-700 text-white p-4 shadow-2xl border border-rose-500 flex items-start gap-3';
+                        document.body.appendChild(el);
+                    }
+                    el.innerHTML = '<span class="material-symbols-outlined text-[24px] shrink-0">campaign</span>' +
+                        '<div class="min-w-0 flex-1 text-xs"><div class="font-bold text-sm">' + esc(title) + '</div><div class="mt-0.5 opacity-95">' + esc(body) + '</div>' +
+                        '<a href="' + khoUrl + '" class="inline-block mt-2 px-3 py-1 rounded-lg bg-white text-rose-800 font-bold">Mở Quản lý kho</a></div>';
+                    el.classList.remove('hidden');
+                    playChime();
+                    clearTimeout(window._adminLiveToastTimer);
+                    window._adminLiveToastTimer = setTimeout(function () { el.classList.add('hidden'); }, 9000);
+                }
+
+                function renderAlerts(d) {
+                    if (!d || !d.ok) return;
+                    var nls = d.nguyenLieuSapHet || [];
+                    var ycs = d.yeuCauTuBep || [];
+                    var total = nls.length + ycs.length;
+
+                    var bell = document.getElementById('adminBellBadge');
+                    var side = document.getElementById('sidebarStockBadge');
+                    var sum = document.getElementById('adminBellSummary');
+                    if (bell) { bell.textContent = total; bell.classList.toggle('hidden', total === 0); }
+                    if (side) { side.textContent = total; side.classList.toggle('hidden', total === 0); }
+                    if (sum) {
+                        sum.textContent = nls.length > 0 ? (nls.length + ' nguyên liệu cần nhập') : 'Kho ổn định';
+                        sum.className = 'text-xs font-bold ' + (total > 0 ? 'text-rose-700' : 'text-emerald-700');
+                    }
+
+                    var uWrap = document.getElementById('adminKitchenUrgentWrap');
+                    var uList = document.getElementById('adminKitchenUrgentList');
+                    if (uWrap && uList) {
+                        uWrap.classList.toggle('hidden', ycs.length === 0);
+                        uList.innerHTML = ycs.map(function (yc) {
+                            return '<div class="rounded-lg bg-white border border-rose-200 px-3 py-2 text-xs">' +
+                                '<div class="flex items-center justify-between gap-2 font-bold text-rose-800"><span>' + esc(yc.NguoiGui) + '</span><span class="text-[10px] text-on-surface-variant">' + esc(yc.ThoiGian) + '</span></div>' +
+                                '<div class="text-on-surface mt-0.5">' + esc(yc.GhiChu) + '</div>' +
+                                '<div class="text-[11px] text-on-surface-variant mt-0.5">' + esc(yc.DanhSachNL) + '</div></div>';
+                        }).join('');
+                    }
+
+                    var list = document.getElementById('adminLowStockList');
+                    if (list) {
+                        if (nls.length === 0) {
+                            list.innerHTML = '<div class="p-5 text-center text-xs text-on-surface-variant">Tất cả nguyên liệu đều đang đủ dùng.</div>';
+                        } else {
+                            list.innerHTML = nls.map(function (nl) {
+                                var badge = nl.DaHet ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
+                                var ton = nl.DaHet ? 'Đã hết' : ('Còn ' + nl.SoLuongTon + ' ' + nl.DonViTinh);
+                                var sub = nl.SoMonAnhHuong > 0
+                                    ? '<div class="text-[11px] text-rose-700 mt-0.5 font-medium">Ảnh hưởng ' + nl.SoMonAnhHuong + ' món: ' + esc(nl.TenCacMonAnhHuong) + '</div>'
+                                    : '<div class="text-[11px] text-on-surface-variant mt-0.5">Ngưỡng cảnh báo: ≤ ' + nl.NguongCanhBao + ' ' + esc(nl.DonViTinh) + '</div>';
+                                return '<div class="px-4 py-2.5 flex items-start justify-between gap-2.5 text-xs ' + (nl.DaHet ? 'bg-rose-50/60' : '') + '">' +
+                                    '<div class="min-w-0 flex-1"><div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-on-surface">' + esc(nl.TenNguyenLieu) + '</span>' +
+                                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + badge + '">' + esc(ton) + '</span></div>' + sub + '</div>' +
+                                    '<a href="' + khoUrl + '?nhap=' + nl.MaNguyenLieu + '" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-white text-[11px] font-bold">Nhập ngay</a></div>';
+                            }).join('');
+                        }
+                    }
+
+                    if (ycs.length > 0 && ycs[0].Id > lastAlertId) {
+                        lastAlertId = ycs[0].Id;
+                        showUrgentToast('Bếp báo nhập hàng gấp!', ycs[0].GhiChu + ' (' + ycs[0].DanhSachNL + ')');
+                    }
+                }
+
+                window.clearKitchenAlerts = function () {
+                    fetch(clearUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{}' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) { if (res && res.d) renderAlerts(res.d); })
+                        .catch(function () { });
+                };
+
+                setInterval(function () {
+                    fetch(pollUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{}' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) { if (res && res.d) renderAlerts(res.d); })
+                        .catch(function () { });
+                }, 12000);
+            })();
+            <% } %>
+
             function toggleAdminSidebar(open) {
                 var sidebar = document.getElementById('adminSidebar');
                 var backdrop = document.getElementById('adminSidebarBackdrop');

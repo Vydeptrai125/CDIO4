@@ -4,6 +4,9 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.Web;
+using System.Web.Script.Services;
+using System.Web.Services;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -28,7 +31,87 @@ namespace BunDauQR.Admin
             if (!IsPostBack)
             {
                 LoadAll();
+                LoadCauHinhEmail();
+
+                int maNhapNhanh;
+                if (int.TryParse(Request.QueryString["nhap"], out maNhapNhanh) && maNhapNhanh > 0)
+                    DienFormNhapNhanh(maNhapNhanh);
             }
+        }
+
+        private void DienFormNhapNhanh(int maNL)
+        {
+            using (SqlConnection conn = new SqlConnection(ConnectionString))
+            using (SqlCommand cmd = new SqlCommand("SELECT MaNguyenLieu, TenNguyenLieu, DonViTinh FROM NguyenLieu WHERE MaNguyenLieu = @MaNL", conn))
+            {
+                cmd.Parameters.Add("@MaNL", SqlDbType.Int).Value = maNL;
+                conn.Open();
+                using (SqlDataReader rd = cmd.ExecuteReader())
+                {
+                    if (rd.Read())
+                    {
+                        Hf_MaNguyenLieu.Value = rd["MaNguyenLieu"].ToString();
+                        Txt_TenNguyenLieu.Text = rd["TenNguyenLieu"].ToString();
+                        Txt_DonViTinh.Text = rd["DonViTinh"].ToString();
+                        Ddl_LoaiDieuChinh.SelectedValue = "Nhap";
+                        Txt_LyDo.Text = "Nhập bổ sung theo cảnh báo tồn kho";
+                        Txt_SoLuong.Focus();
+                    }
+                }
+            }
+        }
+
+        private void LoadCauHinhEmail()
+        {
+            var cfg = CanhBaoKhoService.LayCauHinhEmail();
+            Txt_EmailNhan.Text = cfg.EmailNhan ?? "";
+            Txt_SmtpUser.Text = cfg.SmtpUser ?? "";
+            Chk_TuDongEmail.Checked = cfg.TuDongGui;
+        }
+
+        protected void Btn_LuuEmail_Click(object sender, EventArgs e)
+        {
+            CanhBaoKhoService.LuuCauHinhEmail(Txt_EmailNhan.Text, Txt_SmtpUser.Text, Txt_SmtpPass.Text, Chk_TuDongEmail.Checked);
+            Txt_SmtpPass.Text = "";
+            Alert("Đã lưu cài đặt Email nhận cảnh báo tồn kho!");
+        }
+
+        protected void Btn_GuiThuEmail_Click(object sender, EventArgs e)
+        {
+            CanhBaoKhoService.LuuCauHinhEmail(Txt_EmailNhan.Text, Txt_SmtpUser.Text, Txt_SmtpPass.Text, Chk_TuDongEmail.Checked);
+            Txt_SmtpPass.Text = "";
+            string msg;
+            CanhBaoKhoService.GuiEmailCanhBao(XuLy.LayNguyenLieuSapHet(), "Kiểm tra gửi Email cảnh báo tồn kho từ trang Quản lý kho", out msg, true);
+            Alert(msg);
+        }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static object LayThongBaoKho()
+        {
+            if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.Admin))
+                return new { ok = false };
+            return new
+            {
+                ok = true,
+                nguyenLieuSapHet = XuLy.LayNguyenLieuSapHet(),
+                yeuCauTuBep = CanhBaoKhoService.LayYeuCauTuBep()
+            };
+        }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static object XoaThongBaoBep()
+        {
+            if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.Admin))
+                return new { ok = false };
+            CanhBaoKhoService.XoaYeuCauDaXem();
+            return new
+            {
+                ok = true,
+                nguyenLieuSapHet = XuLy.LayNguyenLieuSapHet(),
+                yeuCauTuBep = CanhBaoKhoService.LayYeuCauTuBep()
+            };
         }
 
         private void LoadAll()
@@ -70,13 +153,19 @@ namespace BunDauQR.Admin
         }
 
         // ==================== TẢI DỮ LIỆU ====================
+        protected bool LaSapHet(object tonObj, object dvtObj)
+        {
+            decimal ton = tonObj == null || tonObj == DBNull.Value ? 0m : Convert.ToDecimal(tonObj);
+            return ton <= XuLy.NguongCanhBaoTon(Convert.ToString(dvtObj ?? ""));
+        }
+
         private void LoadThongKe()
         {
             using (SqlConnection conn = new SqlConnection(ConnectionString))
             {
                 conn.Open();
                 Lit_TongNVL.Text = LaySoNguyen(conn, "SELECT COUNT(*) FROM NguyenLieu").ToString();
-                Lit_SapHet.Text = LaySoNguyen(conn, "SELECT COUNT(*) FROM NguyenLieu WHERE SoLuongTon <= 25").ToString("00");
+                Lit_SapHet.Text = XuLy.LayNguyenLieuSapHet().Count.ToString("00");
                 Lit_TongPhieu.Text = LaySoNguyen(conn, "SELECT COUNT(*) FROM LichSuKho").ToString();
             }
         }

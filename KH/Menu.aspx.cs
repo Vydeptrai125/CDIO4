@@ -36,7 +36,15 @@ namespace BunDauQR.KH
                 Guid? banCu = XuLy.BanHienTai?.MaQR;
                 bool coGio = banCu.HasValue && XuLy.Gio.Count > 0;
                 _qrError = XuLy.KhoiTaoBan(Request.QueryString["qr"]);
-                if (coGio && _qrError == null && XuLy.Gio.Count == 0)
+                string tenBanDaDoi = Session["KH_ThongBaoDoiBan"] as string;
+                if (!string.IsNullOrEmpty(tenBanDaDoi))
+                {
+                    Session.Remove("KH_ThongBaoDoiBan");
+                    ShowMsg(NgonNguKH.LaTiengAnh
+                        ? ("Your dining session has been moved to " + NgonNguKH.DichBan(tenBanDaDoi) + ".")
+                        : ("Phiên gọi món của bạn đã được chuyển sang " + tenBanDaDoi + "."), true);
+                }
+                else if (coGio && _qrError == null && XuLy.Gio.Count == 0)
                     ShowMsg(NgonNguKH.T(
                         "Bạn đã chuyển bàn hoặc bắt đầu phiên mới. Món trong giỏ cũ không được chuyển sang.",
                         "You switched tables or started a new session. Items from the previous cart were cleared."), true);
@@ -58,6 +66,21 @@ namespace BunDauQR.KH
             pnlQrError.Visible = coLoiQr;
             litQrError.Text = coLoiQr ? Server.HtmlEncode(NgonNguKH.DichLoiQR(_qrError)) : "";
             ViewState["BanCuaTrang"] = ban?.MaQR;
+
+            var deXuat = Session["KH_DeXuatDoiBan"] as Tuple<BanInfo, BanInfo>;
+            bool coDeXuat = !coLoiQr && deXuat != null && deXuat.Item1 != null && deXuat.Item2 != null;
+            pnlDoiBan.Visible = coDeXuat;
+            if (coDeXuat)
+            {
+                string tenCu = NgonNguKH.DichBan(deXuat.Item1.TenBan);
+                string tenMoi = NgonNguKH.DichBan(deXuat.Item2.TenBan);
+                litDoiBanDesc.Text = Server.HtmlEncode(NgonNguKH.LaTiengAnh
+                    ? ("You have an active order at " + tenCu + ". Would you like to move your entire order to " + tenMoi + "?")
+                    : ("Bạn đang có đơn tại " + tenCu + ". Bạn có muốn chuyển toàn bộ đơn sang " + tenMoi + " không?"));
+                litBtnDoiBan.Text = Server.HtmlEncode(NgonNguKH.LaTiengAnh
+                    ? ("Move order to " + tenMoi)
+                    : ("Chuyển đơn sang " + tenMoi));
+            }
 
             if (ban != null)
                 litKhuVucTop.Text = Server.HtmlEncode(NgonNguKH.DichKhuVuc(ban.KhuVuc));
@@ -258,6 +281,37 @@ namespace BunDauQR.KH
                 muc.Item1.SoLuong -= muc.Item2;
             message = NgonNguKH.T("Đã hoàn tác lượt thêm món.", "Last addition undone.");
             return true;
+        }
+
+        protected void btnXacNhanDoiBanKH_Click(object sender, EventArgs e)
+        {
+            var deXuat = Session["KH_DeXuatDoiBan"] as Tuple<BanInfo, BanInfo>;
+            Session.Remove("KH_DeXuatDoiBan");
+            if (deXuat == null || deXuat.Item1 == null || deXuat.Item2 == null || !deXuat.Item1.MaPhien.HasValue)
+                return;
+
+            string msg;
+            if (XuLy.DoiBanPhien(deXuat.Item1.MaPhien.Value, deXuat.Item1.MaBan, deXuat.Item2.MaBan, out msg))
+            {
+                XuLy.CapNhatBanTrongPhien(deXuat.Item1, deXuat.Item2);
+                ShowMsg(NgonNguKH.LaTiengAnh
+                    ? ("Moved your order from " + NgonNguKH.DichBan(deXuat.Item1.TenBan) + " to " + NgonNguKH.DichBan(deXuat.Item2.TenBan) + ".")
+                    : msg, true);
+            }
+            else
+            {
+                ShowMsg(NgonNguKH.LaTiengAnh ? "Unable to move table. Please ask staff for assistance." : msg, false);
+            }
+        }
+
+        protected void btnBoQuaDoiBanKH_Click(object sender, EventArgs e)
+        {
+            var deXuat = Session["KH_DeXuatDoiBan"] as Tuple<BanInfo, BanInfo>;
+            if (deXuat != null && deXuat.Item2 != null)
+                XuLy.ChuyenSangBanMoiBoQuaCu(deXuat.Item2);
+            else
+                Session.Remove("KH_DeXuatDoiBan");
+            ShowMsg(NgonNguKH.T("Đã bắt đầu phiên mới tại bàn vừa quét.", "Started a fresh session at this table."), true);
         }
 
         private bool CungBanTrenTrang()

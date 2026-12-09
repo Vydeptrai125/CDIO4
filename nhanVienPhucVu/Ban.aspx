@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Bàn & dọn bàn" Language="C#" MasterPageFile="~/nhanVienPhucVu/DashboardNhanVien.Master" AutoEventWireup="true" CodeBehind="Ban.aspx.cs" Inherits="BunDauQR.nhanVienPhucVu.Ban" %>
+<%@ Page Title="Bàn & dọn bàn" Language="C#" MasterPageFile="~/nhanVienPhucVu/DashboardNhanVien.Master" AutoEventWireup="true" CodeBehind="Ban.aspx.cs" Inherits="BunDauQR.nhanVienPhucVu.Ban" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server" />
 
@@ -104,6 +104,48 @@
                 <button type="button" id="btnConfirmClean" onclick="BanPage.xacNhanDonBan()"
                         class="min-h-[46px] px-5 py-2.5 bg-[#881337] hover:bg-[#640023] disabled:opacity-60 text-[#ffffff] rounded-xl font-bold text-[15px] shadow-[0_4px_14px_rgba(136,19,55,0.25)] transition-all active:scale-[0.98]">
                     Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp thoại Dời bàn -->
+    <div id="moveTableModal" role="dialog" aria-modal="true" aria-labelledby="moveModalTitle"
+         class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#191c1e]/50 backdrop-blur-[2px]">
+        <div class="bg-[#ffffff] rounded-2xl border border-[#e6e8ea] shadow-xl w-full max-w-md overflow-hidden">
+            <div class="p-6">
+                <div class="w-12 h-12 rounded-2xl bg-[#881337]/10 text-[#881337] flex items-center justify-center mb-4">
+                    <span class="material-symbols-outlined text-[26px]">move_up</span>
+                </div>
+                <h2 id="moveModalTitle" class="text-[19px] font-bold tracking-tight text-[#191c1e]">
+                    Dời bàn
+                </h2>
+                <p class="text-[14px] text-[#574144] mt-1.5 leading-relaxed">
+                    Chọn bàn đang <strong>Trống</strong> để chuyển toàn bộ món đang nấu và hóa đơn sang bàn mới.
+                </p>
+
+                <div class="mt-4">
+                    <label for="moveTargetSelect" class="block text-xs font-bold uppercase tracking-wider text-[#574144] mb-1.5">Bàn đích (đang trống)</label>
+                    <select id="moveTargetSelect"
+                            class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[#d6c8c4] bg-white text-[15px] font-semibold text-[#191c1e] focus:outline-none focus:ring-2 focus:ring-[#881337]/30">
+                    </select>
+                </div>
+
+                <div id="moveModalError" role="alert"
+                     class="hidden mt-4 rounded-xl bg-[#ffdad6] text-[#93000a] border border-[#ba1a1a]/30 px-4 py-3 flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-[20px] text-[#ba1a1a] shrink-0 mt-0.5">error</span>
+                    <span id="moveModalErrorText" class="text-[14px] font-bold leading-snug"></span>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-[#f2f4f6]/70 border-t border-[#e6e8ea] flex items-center justify-end gap-3">
+                <button type="button" onclick="BanPage.dongDoiBan()"
+                        class="min-h-[46px] px-5 py-2.5 bg-[#f2f4f6] text-[#191c1e] hover:bg-[#eceef0] border border-[#e6e8ea] rounded-xl font-semibold text-[15px] transition-all active:scale-[0.98]">
+                    Hủy
+                </button>
+                <button type="button" id="btnConfirmMove" onclick="BanPage.xacNhanDoiBan()"
+                        class="min-h-[46px] px-5 py-2.5 bg-[#881337] hover:bg-[#640023] disabled:opacity-60 text-[#ffffff] rounded-xl font-bold text-[15px] shadow-[0_4px_14px_rgba(136,19,55,0.25)] transition-all active:scale-[0.98]">
+                    Xác nhận dời bàn
                 </button>
             </div>
         </div>
@@ -248,6 +290,14 @@
                             '<div class="mt-2.5 text-[13px] text-[#574144]">Sẵn sàng đón khách</div>';
                     }
 
+                    const moveBtnHtml = (b.dangCoKhach && b.maPhien)
+                        ? '<button type="button" onclick="BanPage.moDoiBan(' + b.maBan + ')" ' +
+                            'class="w-full min-h-[44px] px-3.5 py-2.5 bg-[#fff1f3] text-[#881337] hover:bg-[#881337] hover:text-white border border-[#881337]/20 rounded-xl font-semibold text-[14px] transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5">' +
+                            '<span class="material-symbols-outlined text-[19px]">move_up</span>' +
+                            '<span>Dời bàn</span>' +
+                          '</button>'
+                        : '';
+
                     const btnHtml = b.coTheDon
                         ? '<button type="button" onclick="BanPage.moDonBan(' + b.maBan + ')" ' +
                             'class="w-full min-h-[44px] px-3.5 py-2.5 bg-[#f2f4f6] text-[#191c1e] hover:bg-[#eceef0] rounded-xl font-semibold text-[14px] transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5">' +
@@ -281,10 +331,88 @@
                             '<a href="<%= ResolveUrl("~/KH/Menu.aspx") %>?qr=' + encodeURIComponent(b.maQr) + '" class="text-sm font-bold text-[#881337] hover:underline">Gọi món cho bàn</a>' +
                             (b.coTheMoGoiMon ? '<button type="button" class="min-h-[44px] rounded-xl bg-[#881337] text-white font-bold" onclick="BanPage.moGoiMon(' +
                                 b.maBan + ', this)">Mở phiên gọi món</button>' : '') +
+                            moveBtnHtml +
                             btnHtml +
                         '</article>'
                     );
                 }).join("");
+            }
+
+            function moDoiBan(maBan) {
+                const ban = state.tables.find(function (b) { return b.maBan === maBan; });
+                if (!ban || !ban.dangCoKhach || !ban.maPhien) return;
+
+                const emptyTables = state.tables.filter(function (b) { return !b.dangCoKhach && b.maBan !== maBan; });
+                const sel = document.getElementById("moveTargetSelect");
+                const btn = document.getElementById("btnConfirmMove");
+                const errBox = document.getElementById("moveModalError");
+                const errText = document.getElementById("moveModalErrorText");
+                if (errBox) errBox.classList.add("hidden");
+
+                state.pendingMoveTable = ban;
+                document.getElementById("moveModalTitle").textContent = "Dời " + ban.tenBan + " sang bàn khác";
+
+                if (emptyTables.length === 0) {
+                    sel.innerHTML = '<option value="">-- Không còn bàn trống nào --</option>';
+                    sel.disabled = true;
+                    if (btn) btn.disabled = true;
+                    if (errText) errText.textContent = "Hiện không có bàn trống nào để dời sang.";
+                    if (errBox) errBox.classList.remove("hidden");
+                } else {
+                    sel.disabled = false;
+                    if (btn) btn.disabled = false;
+                    sel.innerHTML = emptyTables.map(function (t) {
+                        return '<option value="' + t.maBan + '">' + PhucVuCommon.escapeHtml(t.tenBan + " • " + t.khuVuc) + '</option>';
+                    }).join("");
+                }
+
+                const modal = document.getElementById("moveTableModal");
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+
+            function dongDoiBan() {
+                const modal = document.getElementById("moveTableModal");
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+                state.pendingMoveTable = null;
+            }
+
+            async function xacNhanDoiBan() {
+                if (!state.pendingMoveTable) return;
+                const sel = document.getElementById("moveTargetSelect");
+                const maBanMoi = parseInt(sel && sel.value, 10) || 0;
+                if (!maBanMoi) return;
+
+                const btn = document.getElementById("btnConfirmMove");
+                const errBox = document.getElementById("moveModalError");
+                const errText = document.getElementById("moveModalErrorText");
+                if (errBox) errBox.classList.add("hidden");
+                if (btn) btn.disabled = true;
+
+                try {
+                    const res = await PhucVuCommon.goiWebMethod("Ban.aspx/DoiBan", {
+                        maBanCu: state.pendingMoveTable.maBan,
+                        maPhien: state.pendingMoveTable.maPhien,
+                        maBanMoi: maBanMoi
+                    });
+                    PhucVuCommon.capNhatTrangThaiKetNoi(true);
+
+                    if (res && res.ok) {
+                        dongDoiBan();
+                        PhucVuCommon.hienThongBao(res.thongBao || "Đã dời bàn thành công.", "thanh-cong");
+                        await taiDuLieu(false);
+                    } else {
+                        if (errText) errText.textContent = (res && res.thongBao) || "Không thể dời bàn.";
+                        if (errBox) errBox.classList.remove("hidden");
+                    }
+                } catch (e) {
+                    PhucVuCommon.capNhatTrangThaiKetNoi(false);
+                    if (errText) errText.textContent = "Không thể kết nối máy chủ. Vui lòng thử lại.";
+                    if (errBox) errBox.classList.remove("hidden");
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
             }
 
             function moDonBan(maBan) {
@@ -418,8 +546,15 @@
                     });
                 }
 
+                const moveModal = document.getElementById("moveTableModal");
+                if (moveModal) {
+                    moveModal.addEventListener("click", function (e) {
+                        if (e.target === moveModal) dongDoiBan();
+                    });
+                }
+
                 document.addEventListener("keydown", function (e) {
-                    if (e.key === "Escape") dongDonBan();
+                    if (e.key === "Escape") { dongDonBan(); dongDoiBan(); }
                 });
 
                 window.addEventListener("online", function () {
@@ -436,7 +571,10 @@
                 chonTrangThai: chonTrangThai,
                 moDonBan: moDonBan,
                 dongDonBan: dongDonBan,
-                xacNhanDonBan: xacNhanDonBan
+                xacNhanDonBan: xacNhanDonBan,
+                moDoiBan: moDoiBan,
+                dongDoiBan: dongDoiBan,
+                xacNhanDoiBan: xacNhanDoiBan
             };
         })();
     </script>

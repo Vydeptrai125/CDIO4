@@ -34,6 +34,21 @@ namespace BunDauQR.KH
         protected bool DaThanhToan => HoaDonDaGui?.TrangThai == "DaThanhToan";
         protected bool DonDaHuy => HoaDonDaGui?.TrangThai == "DaHuy";
         protected decimal ConPhaiThu => DaThanhToan || DonDaHuy ? 0 : Math.Max(0, HoaDonDaGui.TongTien - HoaDonDaGui.DaDoiSoat);
+        protected decimal TienHoanLai => HoaDonDaGui == null ? 0 : Math.Max(0, HoaDonDaGui.DaDoiSoat - HoaDonDaGui.TongTien);
+
+        protected string TenTrangThaiMon(object ttObj)
+        {
+            string tt = Convert.ToString(ttObj ?? "");
+            switch (tt)
+            {
+                case "ChoCheBien": return NgonNguKH.T("Chờ chế biến", "Pending");
+                case "DangCheBien": return NgonNguKH.T("Đang chế biến", "Cooking");
+                case "SanSangPhucVu": return NgonNguKH.T("Sẵn sàng phục vụ", "Ready");
+                case "DaPhucVu": return NgonNguKH.T("Đã phục vụ", "Served");
+                case "DaHuy": return NgonNguKH.T("Đã hủy", "Cancelled");
+                default: return tt;
+            }
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -127,6 +142,12 @@ namespace BunDauQR.KH
                     : ck && !DaThanhToan ? (don.YeuCauOnlineHetHan
                         ? NgonNguKH.T("Đơn món vẫn được giữ. Nhờ nhân viên tạo yêu cầu mới cho số tiền còn phải thu.", "Your order is still active. Please ask staff to create a new payment request for the remaining balance.")
                         : NgonNguKH.T("Vui lòng cung cấp mã yêu cầu cho nhân viên khi cần đối chiếu.", "Please show this request code to staff for verification.")) : "";
+
+                if (rptDoneItems != null)
+                {
+                    rptDoneItems.DataSource = XuLy.LayChiTietDon(don.MaDonHang, LuotHienTai.MaBan);
+                    rptDoneItems.DataBind();
+                }
                 return;
             }
 
@@ -230,6 +251,24 @@ WHERE g.MaGiaoDich=@ma AND d.PhuongThuc=N'ChuyenKhoan' AND d.TrangThai<>N'DaHuy'
 
         protected void btnChuyenKhoan_Click(object sender, EventArgs e) { GuiBep("ChuyenKhoan", true); }
         protected void btnTienMat_Click(object sender, EventArgs e) { GuiBep("TienMat", false); }
+
+        protected void rptDoneItems_ItemCommand(object source, RepeaterCommandEventArgs e)
+        {
+            if (e.CommandName != "huy") return;
+            var ban = XuLy.BanHienTai;
+            long maCt;
+            if (ban == null || !long.TryParse(Convert.ToString(e.CommandArgument), out maCt)) return;
+
+            string msg;
+            bool ok = XuLy.HuyMonKhachHang(maCt, ban.MaBan, out msg);
+            pnlMsg.Visible = true;
+            pnlMsg.CssClass = (ok
+                ? "p-3 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md"
+                : MsgErr) + " mb-space-md";
+            litMsg.Text = Server.HtmlEncode(ok
+                ? (NgonNguKH.LaTiengAnh ? "Item cancelled and bill updated." : msg)
+                : (NgonNguKH.LaTiengAnh ? "Cannot cancel this item (kitchen may have started cooking)." : msg));
+        }
 
         protected void btnXacNhanBan_Click(object sender, EventArgs e)
         {
