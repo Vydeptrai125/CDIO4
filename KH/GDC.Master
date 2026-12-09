@@ -1,0 +1,205 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="GDC.Master.cs" Inherits="BunDauQR.KH.GDC" %>
+
+<!DOCTYPE html>
+<html lang="<%= BunDauQR.KH.NgonNguKH.HtmlLang %>">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= BunDauQR.KH.NgonNguKH.T("Bún Đậu Gia Lai - Gọi món tại bàn", "Bun Dau Gia Lai - Table QR Ordering") %></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <style>
+        html, body { margin: 0; padding: 0; }
+        body { overscroll-behavior: none; }
+        ::-webkit-scrollbar { display: none; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .aspNetDisabled { opacity: .45; pointer-events: none; }
+        .customer-header { background: #780016; }
+        .customer-header-brand { color: #fffaf3; }
+        .customer-header-caption { color: #fae8dc; }
+        .customer-header .customer-cart-link { background: #fff4e1; color: #780016; }
+        .customer-header .customer-cart-link:hover { background: #f6e4ca; }
+        .customer-lang-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 3px;
+            border-radius: 999px;
+            background: rgba(255, 244, 225, 0.14);
+            border: 1px solid rgba(255, 244, 225, 0.32);
+            flex-shrink: 0;
+        }
+        .customer-lang-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            min-height: 32px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            line-height: 1;
+            text-decoration: none;
+            color: #fae8dc;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+        .customer-lang-btn:hover {
+            background: rgba(255, 244, 225, 0.22);
+            color: #fffaf3;
+        }
+        .customer-lang-btn-active,
+        .customer-lang-btn-active:hover {
+            background: #fff4e1;
+            color: #780016;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+        }
+        @media (max-width: 699px) {
+            .customer-lang-switch { padding: 2px; }
+            .customer-lang-btn { min-width: 28px; min-height: 30px; padding: 0 7px; font-size: 11px; }
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        (function () {
+            var be = ['label-md', 'title-md', 'title-lg', 'body-md', 'label-sm', 'body-lg', 'body-sm', 'label-lg'];
+            var headings = ['display-lg-mobile', 'headline-md', 'headline-sm', 'display-lg', 'headline-lg-mobile', 'headline-lg'];
+            var ff = {};
+            be.forEach(function (k) { ff[k] = ['Be Vietnam Pro', 'sans-serif']; });
+            headings.forEach(function (k) { ff[k] = ['Be Vietnam Pro', 'sans-serif']; });
+            function fs(size, lh, ls, fw) { var o = { lineHeight: lh, fontWeight: fw }; if (ls) o.letterSpacing = ls; return [size, o]; }
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        colors: {
+                            "on-primary": "#ffffff", "on-surface-variant": "#584140", "on-tertiary-fixed": "#002114",
+                            "surface-container-high": "#ebdeca", "surface-variant": "#e6d8c3", "on-primary-fixed-variant": "#8c1422",
+                            "secondary": "#904d00", "tertiary": "#002a1a", "error": "#ba1a1a", "surface-container-highest": "#e6d8c3",
+                            "surface-container": "#f1e7d8", "surface-tint": "#ae2f37", "surface-dim": "#eee2d1",
+                            "secondary-fixed-dim": "#ffb77d", "tertiary-fixed": "#85f8c4", "surface-bright": "#fbf6ed",
+                            "surface-container-low": "#f6eee2", "on-tertiary": "#ffffff", "on-primary-container": "#ff797a",
+                            "on-error-container": "#93000a", "inverse-on-surface": "#ecf1ff", "on-secondary-fixed-variant": "#6e3900",
+                            "secondary-container": "#fe932c", "inverse-surface": "#263143", "primary-fixed": "#ffdad8",
+                            "on-surface": "#1f2c1d", "on-tertiary-container": "#3fb687", "on-background": "#1f2c1d",
+                            "primary-fixed-dim": "#ffb3b1", "on-secondary": "#ffffff", "tertiary-fixed-dim": "#68dba9",
+                            "on-primary-fixed": "#410007", "on-error": "#ffffff", "tertiary-container": "#00422c",
+                            "on-secondary-fixed": "#2f1500", "primary": "#780016", "outline": "#8c706f",
+                            "on-secondary-container": "#663500", "outline-variant": "#e4d7c6", "surface-container-lowest": "#fffaf2",
+                            "inverse-primary": "#ffb3b1", "surface": "#fbf6ed", "error-container": "#ffdad6",
+                            "primary-container": "#780016", "background": "#fbf6ed", "on-tertiary-fixed-variant": "#005137",
+                            "secondary-fixed": "#ffdcc3"
+                        },
+                        borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+                        spacing: {
+                            "space-xs": "0.25rem", "space-lg": "1.5rem", "space-md": "1rem", "space-sm": "0.5rem",
+                            "margin": "2.5rem", "space-xl": "2.5rem", "margin-mobile": "1rem", "gutter": "1.5rem", "gutter-mobile": "1rem"
+                        },
+                        fontFamily: ff,
+                        fontSize: {
+                            "label-md": fs("12px", "16px", "0.02em", "600"),
+                            "title-md": fs("16px", "24px", null, "600"),
+                            "title-lg": fs("18px", "26px", null, "600"),
+                            "body-md": fs("14px", "22px", null, "400"),
+                            "display-lg-mobile": fs("34px", "42px", "-0.015em", "600"),
+                            "headline-md": fs("24px", "32px", "-0.01em", "600"),
+                            "headline-sm": fs("20px", "28px", null, "600"),
+                            "display-lg": fs("48px", "56px", "-0.02em", "600"),
+                            "headline-lg-mobile": fs("28px", "36px", "-0.01em", "600"),
+                            "label-sm": fs("10px", "14px", "0.06em", "700"),
+                            "body-lg": fs("16px", "26px", null, "400"),
+                            "body-sm": fs("12px", "18px", null, "400"),
+                            "label-lg": fs("14px", "20px", "0.01em", "600"),
+                            "headline-lg": fs("36px", "44px", "-0.015em", "600")
+                        }
+                    }
+                }
+            };
+        })();
+    </script>
+    <asp:ContentPlaceHolder ID="head" runat="server"></asp:ContentPlaceHolder>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen">
+    <form id="form1" runat="server" class="min-h-screen flex flex-col">
+
+        <!-- ===== HEADER ===== -->
+        <header class="customer-header fixed top-0 left-0 right-0 z-50 shadow-[0_2px_12px_rgba(79,0,11,0.06)]">
+            <div class="customer-header-inner h-20 max-w-[1200px] mx-auto px-3 sm:px-gutter flex items-center justify-between gap-2 sm:gap-space-md">
+                <div class="customer-brand-group flex items-center gap-space-md shrink-0">
+                    <a href='<%= ResolveUrl("~/KH/Menu.aspx") %>' class="customer-brand-link flex flex-col">
+                        <span class="customer-header-brand font-title-lg text-title-lg font-extrabold tracking-tight whitespace-nowrap">Bún Đậu Gia Lai</span>
+                        <span class="customer-header-caption font-label-sm text-label-sm uppercase tracking-wider"><%= BunDauQR.KH.NgonNguKH.T("Quán ăn gọi món tại bàn", "Table-side QR Ordering") %></span>
+                    </a>
+                    <div class="customer-table-badge hidden xl:flex items-center gap-space-xs px-space-sm py-1 bg-surface-container rounded-full text-secondary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M3 8h18M6 8v2l-2 8m14-10v2l2 8M7 12h10"/>
+                        </svg>
+                        <span class="customer-table-text font-label-md text-label-md"><asp:Literal ID="litBan" runat="server" /></span>
+                    </div>
+                </div>
+
+                <nav class="customer-nav hidden lg:flex items-center gap-1 p-1 bg-surface-container-low rounded-xl" aria-label='<%= BunDauQR.KH.NgonNguKH.T("Điều hướng khách hàng", "Customer navigation") %>'>
+                    <a class='<%= NavClass("menu") %>' href='<%= ResolveUrl("~/KH/Menu.aspx") %>'><%= BunDauQR.KH.NgonNguKH.T("Thực Đơn", "Menu") %></a>
+                    <a class='<%= NavClass("ai") %>' href='<%= ResolveUrl("~/KH/AI.aspx") %>'><%= BunDauQR.KH.NgonNguKH.T("AI Gợi Ý", "AI Picks") %></a>
+                    <a class='<%= NavClass("giohang") %>' href='<%= ResolveUrl("~/KH/GioHang.aspx") %>'><%= BunDauQR.KH.NgonNguKH.T("Giỏ Hàng", "Cart") %></a>
+                    <a class='<%= NavClass("thanhtoan") %>' href='<%= ResolveUrl("~/KH/ThanhToan.aspx") %>'><%= BunDauQR.KH.NgonNguKH.T("Thanh Toán", "Checkout") %></a>
+                    <a class='<%= NavClass("danhgia") %>' href='<%= ResolveUrl("~/KH/DanhGia.aspx") %>'><%= BunDauQR.KH.NgonNguKH.T("Đánh giá", "Reviews") %></a>
+                </nav>
+
+                <div class="customer-cart-slot flex items-center gap-1.5 sm:gap-space-sm shrink-0">
+                    <div class="customer-lang-switch" role="group" aria-label='<%= BunDauQR.KH.NgonNguKH.T("Chọn ngôn ngữ", "Choose language") %>'>
+                        <asp:LinkButton ID="btnLangVi" runat="server" OnClick="btnLangVi_Click" CausesValidation="false"
+                            CssClass="customer-lang-btn" ToolTip="Tiếng Việt" aria-label="Tiếng Việt">VI</asp:LinkButton>
+                        <asp:LinkButton ID="btnLangEn" runat="server" OnClick="btnLangEn_Click" CausesValidation="false"
+                            CssClass="customer-lang-btn" ToolTip="English" aria-label="English">EN</asp:LinkButton>
+                    </div>
+                    <a href='<%= ResolveUrl("~/KH/GioHang.aspx") %>' class="customer-cart-link flex min-h-11 min-w-11 items-center justify-center gap-space-xs px-2 sm:px-space-md py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-all">
+                        <span class="text-sm font-bold"><%= BunDauQR.KH.NgonNguKH.T("Giỏ", "Cart") %><span class="sr-only"><%= BunDauQR.KH.NgonNguKH.T(" hàng", "") %></span></span>
+                        <span id="customerHeaderCartSummary" class="hidden sm:inline font-label-md text-label-md font-semibold whitespace-nowrap"><asp:Literal ID="litGio" runat="server" /></span>
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===== NỘI DUNG TRANG ===== -->
+        <main class="customer-main w-full pt-20 flex-1 bg-surface max-w-[1200px] mx-auto px-gutter">
+            <asp:ContentPlaceHolder ID="MainContent" runat="server"></asp:ContentPlaceHolder>
+        </main>
+
+        <!-- ===== FOOTER ===== -->
+        <footer class="customer-footer w-full bg-surface-container-low shadow-[0_-1px_12px_rgba(79,0,11,0.03)] mt-space-xl">
+            <div class="max-w-[1200px] mx-auto px-gutter py-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md font-body-sm text-body-sm text-on-surface-variant">
+                <div class="flex items-center gap-space-lg flex-wrap justify-center md:justify-start">
+                    <div class="flex items-center gap-space-xs text-primary">
+                        <span class="material-symbols-outlined text-[18px]">restaurant</span>
+                        <span class="font-title-md text-title-md">Bún Đậu Gia Lai</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-tertiary-container">call</span>
+                        <span>Hotline: <strong class="text-on-surface font-semibold">1900 8822</strong></span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">schedule</span>
+                        <span><%= BunDauQR.KH.NgonNguKH.T("Giờ phục vụ:", "Hours:") %> <strong class="text-on-surface font-semibold">09:00 - 22:30</strong></span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px] text-primary">wifi</span>
+                        <span>Wi-Fi: <strong class="text-on-surface font-semibold">BunDauGiaLai_Guest</strong> (<%= BunDauQR.KH.NgonNguKH.T("MK:", "Pass:") %> <code class="bg-surface-container px-1 py-0.5 rounded text-on-surface">bundau@2025</code>)</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-space-md">
+                    <div class="flex items-center gap-2 px-space-md py-1 bg-surface-container-highest rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span>
+                        <span class="font-label-md text-label-md text-on-surface"><%= BunDauQR.KH.NgonNguKH.T("Bếp hoạt động • Sẵn sàng phục vụ", "Kitchen open • Ready to serve") %></span>
+                    </div>
+                    <span class="text-on-surface-variant font-label-sm text-label-sm">© <%= DateTime.Now.Year %> Bún Đậu Gia Lai</span>
+                </div>
+            </div>
+        </footer>
+    </form>
+</body>
+</html>

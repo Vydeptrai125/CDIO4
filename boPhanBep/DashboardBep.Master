@@ -1,0 +1,634 @@
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="DashboardBep.Master.cs" Inherits="BunDauQR.boPhanBep.DashboardBep" %>
+
+<!DOCTYPE html>
+<html lang="vi" class='<%: Request.Url.DnsSafeHost.EndsWith(".somee.com", StringComparison.OrdinalIgnoreCase) ? "somee-host" : "" %>'>
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= string.IsNullOrWhiteSpace(PageTitle) ? "Dashboard bếp" : Server.HtmlEncode(PageTitle) + " – Dashboard bếp" %></title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"]
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+            color: #191c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+            user-select: none;
+            line-height: 1;
+        }
+
+        .icon-filled {
+            font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #d5d8dc;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #b7bcc2;
+        }
+
+        @keyframes pulseRing {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(136, 19, 55, 0.28);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(136, 19, 55, 0);
+            }
+        }
+
+        .new-order-pulse {
+            animation: pulseRing 2.2s ease-in-out infinite;
+        }
+    </style>
+
+    <asp:ContentPlaceHolder ID="head" runat="server" />
+    <link rel="stylesheet" href="~/Styles/SomeeLayout.css" runat="server" />
+    <style media="screen">
+        /* Keep the sidebar usable before the optional hosting stylesheet loads. */
+        .somee-host #kitchenSidebar { bottom: calc(var(--somee-banner-space, 65px) + 8px); height: auto; overflow-y: auto; }
+        .somee-host #kitchenSidebar > div { flex-shrink: 0; }
+        .somee-host #form1 header .material-symbols-outlined { display: inline-block; flex: none; width: 1em; overflow: hidden; white-space: nowrap; }
+        .somee-host #logoutModal { bottom: calc(var(--somee-banner-space, 65px) + 8px); overflow-y: auto; align-items: safe center; }
+    </style>
+</head>
+<body class="bg-[#f7f9fb] text-[#191c1e] antialiased font-sans selection:bg-[#881337]/15 selection:text-[#640023]">
+    <form id="form1" runat="server">
+        <asp:ScriptManager ID="ScriptManager1" runat="server" EnablePageMethods="true" />
+        <asp:LinkButton ID="Btn_DangXuatAn" runat="server" OnClick="Btn_DangXuatAn_Click" CausesValidation="false" CssClass="hidden" />
+
+        <!-- Lớp phủ ngăn kéo menu cho màn hình nhỏ -->
+        <div id="sidebarBackdrop" onclick="BepCommon.dongMenuTrai()"
+             class="fixed inset-0 bg-[#191c1e]/40 backdrop-blur-[2px] z-30 hidden lg:hidden transition-opacity"></div>
+
+        <!-- ===== MENU TRÁI (256px) ===== -->
+        <aside id="kitchenSidebar"
+               class="fixed left-0 top-0 h-full w-64 bg-[#ffffff] border-r border-[#e6e8ea] z-40 flex flex-col justify-between -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-sm">
+            <div class="flex flex-col overflow-y-auto">
+                <!-- Logo QR Menu - Dashboard bếp -->
+                <div class="h-16 px-4 flex items-center justify-between gap-2 border-b border-[#e6e8ea]">
+                    <a href='<%= ResolveUrl("~/boPhanBep/DonMoi.aspx") %>' class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-[#640023] text-[#ffffff] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(100,0,35,0.28)]">
+                            <span class="material-symbols-outlined text-[22px]">qr_code_2</span>
+                        </div>
+                        <div class="flex flex-col min-w-0 leading-tight">
+                            <span class="font-bold text-[16px] tracking-tight text-[#191c1e] truncate">Dashboard bếp</span>
+                            <span class="text-[12px] font-semibold text-[#574144] truncate">QR Menu · Bộ phận bếp</span>
+                        </div>
+                    </a>
+                    <button type="button" onclick="BepCommon.dongMenuTrai()"
+                            class="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#574144] hover:bg-[#f2f4f6] transition-colors"
+                            aria-label="Đóng danh mục">
+                        <span class="material-symbols-outlined text-[22px]">close</span>
+                    </button>
+                </div>
+
+                <!-- Điều hướng 3 trang chức năng -->
+                <nav class="p-4 flex flex-col gap-2" aria-label="Điều hướng bộ phận bếp">
+                    <a href='<%= ResolveUrl("~/boPhanBep/DonMoi.aspx") %>' class='<%= NavClass("DonMoi") %>'>
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="material-symbols-outlined text-[22px] shrink-0">notifications_active</span>
+                            <span class="text-[14px] leading-snug truncate">Đơn mới</span>
+                        </span>
+                        <span id="badgeDonMoi" data-active='<%= IsActivePage("DonMoi") ? "1" : "0" %>' class='<%= BadgeClass("DonMoi") %>'>0</span>
+                    </a>
+
+                    <a href='<%= ResolveUrl("~/boPhanBep/ChoCheBien.aspx") %>' class='<%= NavClass("ChoCheBien") %>'>
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="material-symbols-outlined text-[22px] shrink-0">schedule</span>
+                            <span class="text-[14px] leading-snug truncate">Chờ chế biến</span>
+                        </span>
+                        <span id="badgeChoCheBien" data-active='<%= IsActivePage("ChoCheBien") ? "1" : "0" %>' class='<%= BadgeClass("ChoCheBien") %>'><%= InitialChoCheBien %></span>
+                    </a>
+
+                    <a href='<%= ResolveUrl("~/boPhanBep/DangCheBien.aspx") %>' class='<%= NavClass("DangCheBien") %>'>
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="material-symbols-outlined text-[22px] shrink-0">local_fire_department</span>
+                            <span class="text-[14px] leading-snug truncate">Đang chế biến</span>
+                        </span>
+                        <span id="badgeDangCheBien" data-active='<%= IsActivePage("DangCheBien") ? "1" : "0" %>' class='<%= BadgeClass("DangCheBien") %>'><%= InitialDangCheBien %></span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Chân menu: Tài khoản bếp & Đăng xuất -->
+            <div class="p-4 border-t border-[#e6e8ea] flex flex-col gap-2.5">
+                <div class="p-3 rounded-2xl bg-[#f2f4f6] flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#640023] text-[#ffffff] flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[20px]">restaurant</span>
+                    </div>
+                    <div class="flex flex-col min-w-0 leading-tight">
+                        <span class="text-[14px] font-bold text-[#191c1e] truncate">
+                            <asp:Literal ID="Lit_TenBep" runat="server" Text="Bếp chính" />
+                        </span>
+                        <span class="text-[12px] font-medium text-[#574144] truncate">Bộ phận bếp</span>
+                    </div>
+                </div>
+
+                <button type="button" onclick="BepCommon.moHopThoaiDangXuat()"
+                        class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#ffdad6]/60 hover:bg-[#ffdad6] text-[#ba1a1a] hover:text-[#93000a] font-bold text-[14px] transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[20px]">logout</span>
+                    <span>Đăng xuất</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ===== KHUNG NỘI DUNG CHÍNH ===== -->
+        <div class="lg:pl-64 min-h-screen flex flex-col">
+            <!-- Thanh tiêu đề -->
+            <header class="sticky top-0 z-20 bg-[#f7f9fb]/85 backdrop-blur-xl min-h-[64px] py-2 lg:py-0 lg:h-16 shadow-[0_1px_8px_rgba(0,0,0,0.04)] px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" onclick="BepCommon.moMenuTrai()"
+                            class="lg:hidden min-w-[44px] min-h-[44px] rounded-xl bg-[#ffffff] border border-[#e6e8ea] text-[#191c1e] hover:bg-[#f2f4f6] flex items-center justify-center transition-colors shrink-0"
+                            aria-label="Mở danh mục">
+                        <span class="material-symbols-outlined text-[24px]">menu</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 class="text-[18px] sm:text-[20px] font-bold tracking-tight text-[#191c1e] leading-tight truncate">
+                            <asp:Literal ID="Lit_PageTitle" runat="server" Text="Dashboard bếp" />
+                        </h1>
+                        <p class="text-[13px] sm:text-[14px] text-[#574144] leading-snug truncate">
+                            <asp:Literal ID="Lit_PageSubTitle" runat="server" />
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <label class="inline-flex items-center gap-1 text-sm font-semibold">
+                        Quầy
+                        <select id="kitchenStation" class="rounded-xl border border-[#e6e8ea] bg-white px-2 py-2">
+                            <option value="">Tất cả</option><option value="Bếp">Bếp</option><option value="Bar">Bar</option>
+                        </select>
+                    </label>
+                    <asp:ContentPlaceHolder ID="HeaderActions" runat="server" />
+
+                    <!-- Nhãn trạng thái kết nối -->
+                    <div id="connectionBadge"
+                         class="min-h-[44px] px-3.5 py-2 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[13px] font-bold inline-flex items-center gap-2">
+                        <span id="connectionDot" class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse shrink-0"></span>
+                        <span id="connectionText">Đang kết nối</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Vùng nội dung chính -->
+            <main class="relative flex-1 px-4 sm:px-6 py-5 sm:py-6 overflow-x-clip">
+                <!-- Vầng sáng mờ ở góc trên phải -->
+                <div class="absolute -top-6 right-0 w-96 h-48 bg-[#881337]/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+                <div class="relative z-10 max-w-[1440px] mx-auto flex flex-col gap-5">
+                    <!-- Biểu ngữ mất kết nối dùng chung -->
+                    <div id="offlineBanner" role="alert"
+                         class="hidden rounded-2xl bg-[#ffdad6] text-[#93000a] border border-[#ba1a1a]/30 px-5 py-3.5 shadow-sm flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[24px] text-[#ba1a1a] shrink-0">wifi_off</span>
+                        <span class="text-[15px] font-bold">Mất kết nối, đang thử kết nối lại...</span>
+                    </div>
+
+                    <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+                </div>
+            </main>
+        </div>
+
+        <!-- ===== HỘP THOẠI XÁC NHẬN ĐĂNG XUẤT ===== -->
+        <div id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle"
+             class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#191c1e]/50 backdrop-blur-[2px]">
+            <div class="bg-[#ffffff] rounded-2xl border border-[#e6e8ea] shadow-xl w-full max-w-md overflow-hidden">
+                <div class="p-6">
+                    <div class="w-12 h-12 rounded-2xl bg-[#ffdad6] text-[#93000a] flex items-center justify-center mb-4">
+                        <span class="material-symbols-outlined text-[26px]">logout</span>
+                    </div>
+                    <h2 id="logoutTitle" class="text-[19px] font-bold tracking-tight text-[#191c1e]">
+                        Đăng xuất khỏi bộ phận bếp?
+                    </h2>
+                    <p class="text-[14px] text-[#574144] mt-2 leading-relaxed">
+                        Bạn sẽ rời khỏi bảng điều khiển bếp hiện tại.
+                    </p>
+                </div>
+
+                <div class="px-6 py-4 bg-[#f2f4f6]/70 border-t border-[#e6e8ea] flex items-center justify-end gap-3">
+                    <button type="button" onclick="BepCommon.dongHopThoaiDangXuat()"
+                            class="min-h-[46px] px-5 py-2.5 bg-[#f2f4f6] text-[#191c1e] hover:bg-[#eceef0] border border-[#e6e8ea] rounded-xl font-semibold text-[15px] transition-all active:scale-[0.98]">
+                        Hủy
+                    </button>
+                    <button type="button" onclick="BepCommon.thucHienDangXuat()"
+                            class="min-h-[46px] px-5 py-2.5 bg-[#881337] hover:bg-[#640023] text-[#ffffff] rounded-xl font-bold text-[15px] shadow-[0_4px_14px_rgba(136,19,55,0.25)] transition-all active:scale-[0.98]">
+                        Đăng xuất
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== VÙNG THÔNG BÁO NỔI Ở CUỐI MÀN HÌNH ===== -->
+        <div id="toastContainer" aria-live="polite"
+             class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-md w-[calc(100vw-2.5rem)] pointer-events-none"></div>
+    </form>
+
+    <script>
+        window.BepCommon = (function () {
+            "use strict";
+
+            const SOUND_KEY = "bep_am_bao_bat";
+            const SEEN_KEY = "bep_mon_da_xem_v1";
+            let audioCtx = null;
+
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return "";
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function moMenuTrai() {
+                const sb = document.getElementById("kitchenSidebar");
+                const bd = document.getElementById("sidebarBackdrop");
+                if (sb) sb.classList.remove("-translate-x-full");
+                if (bd) bd.classList.remove("hidden");
+            }
+
+            function dongMenuTrai() {
+                const sb = document.getElementById("kitchenSidebar");
+                const bd = document.getElementById("sidebarBackdrop");
+                if (sb) sb.classList.add("-translate-x-full");
+                if (bd) bd.classList.add("hidden");
+            }
+
+            function moHopThoaiDangXuat() {
+                const m = document.getElementById("logoutModal");
+                if (!m) return;
+                m.classList.remove("hidden");
+                m.classList.add("flex");
+            }
+
+            function dongHopThoaiDangXuat() {
+                const m = document.getElementById("logoutModal");
+                if (!m) return;
+                m.classList.add("hidden");
+                m.classList.remove("flex");
+            }
+
+            function thucHienDangXuat() {
+                __doPostBack("<%= Btn_DangXuatAn.UniqueID %>", "");
+            }
+
+            // ===== ÂM BÁO =====
+            function amBaoDangBat() {
+                try {
+                    const v = localStorage.getItem(SOUND_KEY);
+                    return v === null ? true : v === "1";
+                } catch (e) {
+                    return true;
+                }
+            }
+
+            function datAmBao(bat) {
+                try {
+                    localStorage.setItem(SOUND_KEY, bat ? "1" : "0");
+                } catch (e) { }
+            }
+
+            function khoiTaoAudio() {
+                try {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return null;
+                    if (!audioCtx) audioCtx = new AudioContextClass();
+                    if (audioCtx.state === "suspended") audioCtx.resume();
+                    return audioCtx;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function phatAmBao(force) {
+                if (!force && !amBaoDangBat()) return;
+                const ctx = khoiTaoAudio();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime;
+                    [880, 1174.66].forEach(function (freq, idx) {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+                        gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+                        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.16 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.34);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + idx * 0.16);
+                        osc.stop(now + idx * 0.16 + 0.36);
+                    });
+                } catch (e) { }
+            }
+
+            // ===== THEO DÕI ĐƠN MỚI ĐÃ XEM PHÍA CLIENT (KHÔNG SỬA DB) =====
+            function layDaXemIds() {
+                const set = new Set();
+                try {
+                    const raw = localStorage.getItem(SEEN_KEY);
+                    if (raw) {
+                        const arr = JSON.parse(raw);
+                        if (Array.isArray(arr)) {
+                            arr.forEach(function (id) { set.add(Number(id)); });
+                        }
+                    }
+                } catch (e) { }
+                return set;
+            }
+
+            function danhDauDaXem(maChiTietList) {
+                const set = layDaXemIds();
+                (maChiTietList || []).forEach(function (id) { set.add(Number(id)); });
+                try {
+                    localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(set).slice(-600)));
+                } catch (e) { }
+                return set;
+            }
+
+            function demDonMoiChuaXem(donChoItems) {
+                const seen = layDaXemIds();
+                const unseenOrders = new Set();
+                (donChoItems || []).forEach(function (row) {
+                    if (!seen.has(Number(row.maChiTiet))) {
+                        unseenOrders.add(Number(row.maDonHang));
+                    }
+                });
+                return unseenOrders.size;
+            }
+
+            // ===== CẬP NHẬT NHÃN SỐ LƯỢNG TRÊN MENU TRÁI =====
+            function capNhatBadge(elId, soLuong, laDonMoi) {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                const val = Math.max(0, Number(soLuong || 0));
+                el.textContent = val;
+
+                const isActive = el.getAttribute("data-active") === "1";
+                if (isActive) {
+                    el.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#640023] text-[#ff93a6] tabular-nums shrink-0";
+                } else if (laDonMoi && val > 0) {
+                    el.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#881337] text-[#ffffff] tabular-nums shrink-0";
+                } else {
+                    el.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#f2f4f6] text-[#191c1e] tabular-nums shrink-0";
+                }
+            }
+
+            function capNhatSoLuongMenu(data) {
+                if (!data) return;
+                if (Array.isArray(data.donChoItems)) {
+                    capNhatBadge("badgeDonMoi", demDonMoiChuaXem(data.donChoItems), true);
+                } else if (typeof data.soDonMoi === "number") {
+                    capNhatBadge("badgeDonMoi", data.soDonMoi, true);
+                }
+                if (typeof data.soChoCheBien === "number") {
+                    capNhatBadge("badgeChoCheBien", data.soChoCheBien, false);
+                }
+                if (typeof data.soDangCheBien === "number") {
+                    capNhatBadge("badgeDangCheBien", data.soDangCheBien, false);
+                }
+            }
+
+            // ===== KẾT NỐI =====
+            function capNhatTrangThaiKetNoi(connected) {
+                const badge = document.getElementById("connectionBadge");
+                const dot = document.getElementById("connectionDot");
+                const text = document.getElementById("connectionText");
+                const banner = document.getElementById("offlineBanner");
+                if (!badge || !dot || !text || !banner) return;
+
+                if (connected) {
+                    badge.className = "min-h-[44px] px-3.5 py-2 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[13px] font-bold inline-flex items-center gap-2";
+                    dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse shrink-0";
+                    text.textContent = "Đang kết nối";
+                    banner.classList.add("hidden");
+                } else {
+                    badge.className = "min-h-[44px] px-3.5 py-2 rounded-full bg-[#ffdad6] text-[#93000a] border border-[#ba1a1a]/30 text-[13px] font-bold inline-flex items-center gap-2";
+                    dot.className = "w-2.5 h-2.5 rounded-full bg-[#ba1a1a] shrink-0";
+                    text.textContent = "Mất kết nối";
+                    banner.classList.remove("hidden");
+                }
+            }
+
+            // ===== AJAX POST WEBMETHOD =====
+            async function goiWebMethod(endpoint, payload) {
+                if (navigator.onLine === false) {
+                    throw new Error("OFFLINE");
+                }
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json; charset=utf-8" },
+                    body: JSON.stringify(payload || {})
+                });
+                if (!response.ok) {
+                    if (response.status === 401) window.location.replace('<%= ResolveUrl("~/NhanVien/DangNhap.aspx") %>');
+                    throw new Error("HTTP_" + response.status);
+                }
+                const json = await response.json();
+                return json && typeof json.d !== "undefined" ? json.d : json;
+            }
+
+            // ===== THÔNG BÁO NỔI (TOAST) =====
+            function hienThongBao(noiDung, loai, tuyChon) {
+                const container = document.getElementById("toastContainer");
+                if (!container) return;
+
+                const toast = document.createElement("div");
+                toast.className = "pointer-events-auto rounded-2xl px-4 py-3.5 shadow-lg border flex items-center justify-between gap-3 transition-all duration-200";
+
+                const isError = loai === "loi";
+                toast.className += isError
+                    ? " bg-[#ffdad6] text-[#93000a] border-[#ba1a1a]/30"
+                    : " bg-emerald-50 text-emerald-800 border-emerald-200";
+
+                const left = document.createElement("div");
+                left.className = "flex items-center gap-2.5 min-w-0";
+                left.innerHTML =
+                    '<span class="material-symbols-outlined text-[22px] shrink-0 ' +
+                    (isError ? "text-[#ba1a1a]" : "text-emerald-600") + '">' +
+                    (isError ? "error" : "check_circle") + '</span>' +
+                    '<span class="text-[14px] font-bold leading-snug">' + escapeHtml(noiDung) + '</span>';
+                toast.appendChild(left);
+
+                const right = document.createElement("div");
+                right.className = "flex items-center gap-1.5 shrink-0";
+
+                if (tuyChon && typeof tuyChon.onRetry === "function") {
+                    const retryBtn = document.createElement("button");
+                    retryBtn.type = "button";
+                    retryBtn.className = "min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#881337] hover:bg-[#640023] text-[#ffffff] text-[13px] font-bold transition-all active:scale-[0.98]";
+                    retryBtn.textContent = "Thử lại";
+                    retryBtn.onclick = function () {
+                        toast.remove();
+                        tuyChon.onRetry();
+                    };
+                    right.appendChild(retryBtn);
+                }
+
+                const closeBtn = document.createElement("button");
+                closeBtn.type = "button";
+                closeBtn.className = "min-w-[36px] min-h-[36px] rounded-lg hover:bg-black/5 flex items-center justify-center";
+                closeBtn.setAttribute("aria-label", "Đóng thông báo");
+                closeBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">close</span>';
+                closeBtn.onclick = function () { toast.remove(); };
+                right.appendChild(closeBtn);
+
+                toast.appendChild(right);
+                container.appendChild(toast);
+
+                const duration = (tuyChon && tuyChon.onRetry) ? 8000 : 4200;
+                setTimeout(function () {
+                    if (toast.parentNode) {
+                        toast.style.opacity = "0";
+                        toast.style.transform = "translateY(6px)";
+                        setTimeout(function () { toast.remove(); }, 200);
+                    }
+                }, duration);
+            }
+
+            // ===== THỜI GIAN CHỜ =====
+            function tinhSoGiayHienTai(baseSeconds, fetchedAtMs) {
+                const elapsed = Math.max(0, Math.floor((Date.now() - fetchedAtMs) / 1000));
+                return Math.max(0, Number(baseSeconds || 0) + elapsed);
+            }
+
+            function dinhDangPhutGiay(totalSeconds) {
+                const sec = Math.max(0, Math.floor(totalSeconds));
+                const mins = Math.floor(sec / 60);
+                const rem = sec % 60;
+                return String(mins).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+            }
+
+            function layLopThoiGianCho(totalSeconds) {
+                if (totalSeconds > 480) {
+                    return {
+                        badgeClass: "bg-[#ffdad6] text-[#93000a] border border-[#ba1a1a]/30",
+                        dotClass: "bg-[#ba1a1a]"
+                    };
+                }
+                if (totalSeconds >= 300) {
+                    return {
+                        badgeClass: "bg-amber-50 text-amber-800 border border-amber-300/80",
+                        dotClass: "bg-amber-500"
+                    };
+                }
+                return {
+                    badgeClass: "bg-emerald-50 text-emerald-800 border border-emerald-200/80",
+                    dotClass: "bg-emerald-600"
+                };
+            }
+
+            function capNhatDongHoMoiGiay(fetchedAtMs) {
+                document.querySelectorAll("[data-wait-base]").forEach(function (el) {
+                    const base = Number(el.getAttribute("data-wait-base") || "0");
+                    const nowSec = tinhSoGiayHienTai(base, fetchedAtMs);
+                    const style = layLopThoiGianCho(nowSec);
+                    el.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[15px] font-bold tabular-nums " + style.badgeClass;
+                    const dot = el.querySelector("[data-wait-dot]");
+                    const txt = el.querySelector("[data-wait-text]");
+                    if (dot) dot.className = "w-2.5 h-2.5 rounded-full shrink-0 " + style.dotClass;
+                    if (txt) txt.textContent = dinhDangPhutGiay(nowSec);
+                });
+            }
+
+            // Khởi tạo sự kiện dùng chung
+            document.addEventListener("DOMContentLoaded", function () {
+                capNhatTrangThaiKetNoi(navigator.onLine !== false);
+
+                const unlock = function () {
+                    khoiTaoAudio();
+                    document.removeEventListener("click", unlock);
+                    document.removeEventListener("touchstart", unlock);
+                };
+                document.addEventListener("click", unlock);
+                document.addEventListener("touchstart", unlock);
+
+                const logoutModal = document.getElementById("logoutModal");
+                if (logoutModal) {
+                    logoutModal.addEventListener("click", function (e) {
+                        if (e.target === logoutModal) dongHopThoaiDangXuat();
+                    });
+                }
+
+                document.addEventListener("keydown", function (e) {
+                    if (e.key === "Escape") {
+                        dongHopThoaiDangXuat();
+                        dongMenuTrai();
+                    }
+                });
+
+                window.addEventListener("offline", function () {
+                    capNhatTrangThaiKetNoi(false);
+                });
+            });
+
+            return {
+                escapeHtml: escapeHtml,
+                dungQuay: function (mon) {
+                    const quay = document.getElementById("kitchenStation").value;
+                    return !quay || mon.tram === quay;
+                },
+                moMenuTrai: moMenuTrai,
+                dongMenuTrai: dongMenuTrai,
+                moHopThoaiDangXuat: moHopThoaiDangXuat,
+                dongHopThoaiDangXuat: dongHopThoaiDangXuat,
+                thucHienDangXuat: thucHienDangXuat,
+                amBaoDangBat: amBaoDangBat,
+                datAmBao: datAmBao,
+                khoiTaoAudio: khoiTaoAudio,
+                phatAmBao: phatAmBao,
+                layDaXemIds: layDaXemIds,
+                danhDauDaXem: danhDauDaXem,
+                demDonMoiChuaXem: demDonMoiChuaXem,
+                capNhatSoLuongMenu: capNhatSoLuongMenu,
+                capNhatTrangThaiKetNoi: capNhatTrangThaiKetNoi,
+                goiWebMethod: goiWebMethod,
+                hienThongBao: hienThongBao,
+                tinhSoGiayHienTai: tinhSoGiayHienTai,
+                dinhDangPhutGiay: dinhDangPhutGiay,
+                layLopThoiGianCho: layLopThoiGianCho,
+                capNhatDongHoMoiGiay: capNhatDongHoMoiGiay
+            };
+        })();
+    </script>
+
+    <asp:ContentPlaceHolder ID="Scripts" runat="server" />
+</body>
+</html>

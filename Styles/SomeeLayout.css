@@ -1,0 +1,49 @@
+@media screen {
+    /* Somee adds a 65px fixed banner and its own spacer to the page flow.
+       Reserve that space for our fixed UI without adding a second page spacer. */
+    .somee-host {
+        --somee-banner-space: 65px;
+        scroll-padding-bottom: calc(var(--somee-banner-space) + .75rem);
+    }
+
+    .somee-host #adminSidebar,
+    .somee-host #staffSidebar,
+    .somee-host #kitchenSidebar {
+        bottom: var(--somee-banner-space);
+        height: auto;
+        overflow-y: auto;
+    }
+
+    .somee-host :is(#adminSidebar, #staffSidebar, #kitchenSidebar) > div {
+        flex-shrink: 0;
+    }
+
+    .somee-host #form1 header .material-symbols-outlined {
+        display: inline-block;
+        flex: none;
+        width: 1em;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    .somee-host #form1 .fixed.inset-0 {
+        bottom: var(--somee-banner-space);
+    }
+
+    .somee-host #form1 [role="dialog"].fixed {
+        align-items: safe center;
+        overflow-y: auto;
+    }
+
+    .somee-host #bc-invoice-dialog {
+        position: fixed;
+        inset: 0 0 var(--somee-banner-space);
+        max-height: calc(100vh - var(--somee-banner-space) - 2rem);
+        max-height: calc(100dvh - var(--somee-banner-space) - 2rem);
+        overflow-y: auto;
+    }
+
+    .somee-host #bc-invoice-dialog::backdrop {
+        clip-path: inset(0 0 var(--somee-banner-space));
+    }
+}

@@ -1,0 +1,343 @@
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>
+    </ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{6C363152-FE1F-447B-8778-755DC4A11BD7}</ProjectGuid>
+    <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>BunDauQR</RootNamespace>
+    <AssemblyName>BunDauQR</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <UseIISExpress>true</UseIISExpress>
+    <Use64BitIISExpress />
+    <IISExpressSSLPort>44387</IISExpressSSLPort>
+    <IISExpressAnonymousAuthentication />
+    <IISExpressWindowsAuthentication />
+    <IISExpressUseClassicPipelineMode />
+    <UseGlobalApplicationHostFile />
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BCrypt-Net-Next">
+      <HintPath>packages\BCrypt.Net-Next.4.2.0\lib\net472\BCrypt-Net-Next.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Buffers">
+      <HintPath>packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Memory">
+      <HintPath>packages\System.Memory.4.6.3\lib\net462\System.Memory.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Numerics.Vectors">
+      <HintPath>packages\System.Numerics.Vectors.4.6.1\lib\net462\System.Numerics.Vectors.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Runtime.CompilerServices.Unsafe">
+      <HintPath>packages\System.Runtime.CompilerServices.Unsafe.6.1.2\lib\net462\System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Web.DynamicData" />
+    <Reference Include="System.Web.Entity" />
+    <Reference Include="System.Web.ApplicationServices" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Web.Services" />
+    <Reference Include="System.EnterpriseServices" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeDom.Providers.DotNetCompilerPlatform">
+      <HintPath>packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\lib\net45\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Admin\QuanLyBan.aspx" />
+    <Content Include="Admin\QuanLyThanhToan.aspx" />
+    <Content Include="Admin\BaoCaoThongKe.aspx" />
+    <Content Include="Admin\ChiTietHoaDonBaoCao.aspx" />
+    <Content Include="Admin\QuanLyDanhGia.aspx" />
+    <Content Include="Admin\QuanLyDanhMuc.aspx" />
+    <Content Include="Admin\Quanlykho.aspx" />
+    <Content Include="Admin\QuanLyMenu.aspx" />
+    <Content Include="App_Data\SQLDatMonQR.mdf" />
+    <Content Include="App_Data\SQLDatMonQR_log.ldf">
+      <DependentUpon>SQLDatMonQR.mdf</DependentUpon>
+    </Content>
+    <Content Include="boPhanBep\ChoCheBien.aspx" />
+    <Content Include="boPhanBep\DangCheBien.aspx" />
+    <Content Include="boPhanBep\DonMoi.aspx" />
+    <Content Include="Global.asax" />
+    <Content Include="Styles\SomeeLayout.css" />
+    <Content Include="KH\AI.aspx" />
+    <Content Include="KH\DanhGia.aspx" />
+    <Content Include="KH\GioHang.aspx" />
+    <Content Include="KH\Menu.aspx" />
+    <Content Include="NhanVien\DangNhap.aspx" />
+    <Content Include="KH\ThanhToan.aspx" />
+    <Content Include="nhanVienPhucVu\Ban.aspx" />
+    <Content Include="nhanVienPhucVu\ChoPhucVu.aspx" />
+    <Content Include="Web.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Admin\Admin.Master.cs">
+      <DependentUpon>Admin.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\Admin.Master.designer.cs">
+      <DependentUpon>Admin.Master</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\QuanLyBan.aspx.cs">
+      <DependentUpon>QuanLyBan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\BaoCaoThongKe.aspx.cs">
+      <DependentUpon>BaoCaoThongKe.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\QuanLyThanhToan.aspx.cs">
+      <DependentUpon>QuanLyThanhToan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\QuanLyThanhToan.DuLieu.cs">
+      <DependentUpon>QuanLyThanhToan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\BaoCaoThongKe.DuLieu.cs">
+      <DependentUpon>BaoCaoThongKe.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\ChiTietHoaDonBaoCao.aspx.cs">
+      <DependentUpon>ChiTietHoaDonBaoCao.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\QuanLyBan.aspx.designer.cs">
+      <DependentUpon>QuanLyBan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\QuanLyDanhGia.aspx.cs">
+      <DependentUpon>QuanLyDanhGia.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\QuanLyDanhGia.aspx.designer.cs">
+      <DependentUpon>QuanLyDanhGia.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\QuanLyDanhMuc.aspx.cs">
+      <DependentUpon>QuanLyDanhMuc.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\QuanLyDanhMuc.aspx.designer.cs">
+      <DependentUpon>QuanLyDanhMuc.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\Quanlykho.aspx.cs">
+      <DependentUpon>Quanlykho.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\Quanlykho.aspx.designer.cs">
+      <DependentUpon>Quanlykho.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Admin\QuanLyMenu.aspx.cs">
+      <DependentUpon>QuanLyMenu.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Admin\QuanLyMenu.aspx.designer.cs">
+      <DependentUpon>QuanLyMenu.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="boPhanBep\BepService.cs" />
+    <Compile Include="boPhanBep\ChoCheBien.aspx.cs">
+      <DependentUpon>ChoCheBien.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="boPhanBep\ChoCheBien.aspx.designer.cs">
+      <DependentUpon>ChoCheBien.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="boPhanBep\DangCheBien.aspx.cs">
+      <DependentUpon>DangCheBien.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="boPhanBep\DangCheBien.aspx.designer.cs">
+      <DependentUpon>DangCheBien.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="boPhanBep\DashboardBep.Master.cs">
+      <DependentUpon>DashboardBep.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="boPhanBep\DashboardBep.Master.designer.cs">
+      <DependentUpon>DashboardBep.Master</DependentUpon>
+    </Compile>
+    <Compile Include="boPhanBep\DonMoi.aspx.cs">
+      <DependentUpon>DonMoi.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="boPhanBep\DonMoi.aspx.designer.cs">
+      <DependentUpon>DonMoi.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Global.asax.cs">
+      <DependentUpon>Global.asax</DependentUpon>
+    </Compile>
+    <Compile Include="KH\AI.aspx.cs">
+      <DependentUpon>AI.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="KH\AI.aspx.designer.cs">
+      <DependentUpon>AI.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="KH\AIGoiY.cs" />
+    <Compile Include="KH\NgonNguKH.cs" />
+    <Compile Include="KH\DanhGia.aspx.cs">
+      <DependentUpon>DanhGia.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="KH\DanhGia.aspx.designer.cs">
+      <DependentUpon>DanhGia.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="KH\GDC.Master.cs">
+      <DependentUpon>GDC.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="KH\GDC.Master.designer.cs">
+      <DependentUpon>GDC.Master</DependentUpon>
+    </Compile>
+    <Compile Include="KH\GioHang.aspx.cs">
+      <DependentUpon>GioHang.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="KH\GioHang.aspx.designer.cs">
+      <DependentUpon>GioHang.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="KH\Menu.aspx.cs">
+      <DependentUpon>Menu.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="KH\Menu.aspx.designer.cs">
+      <DependentUpon>Menu.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="KH\ThanhToan.aspx.cs">
+      <DependentUpon>ThanhToan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="KH\ThanhToan.aspx.designer.cs">
+      <DependentUpon>ThanhToan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="nhanVienPhucVu\Ban.aspx.cs">
+      <DependentUpon>Ban.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="nhanVienPhucVu\Ban.aspx.designer.cs">
+      <DependentUpon>Ban.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="nhanVienPhucVu\ChoPhucVu.aspx.cs">
+      <DependentUpon>ChoPhucVu.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="nhanVienPhucVu\ChoPhucVu.aspx.designer.cs">
+      <DependentUpon>ChoPhucVu.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="nhanVienPhucVu\DashboardNhanVien.Master.cs">
+      <DependentUpon>DashboardNhanVien.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="nhanVienPhucVu\DashboardNhanVien.Master.designer.cs">
+      <DependentUpon>DashboardNhanVien.Master</DependentUpon>
+    </Compile>
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="XuLy.cs" />
+    <Compile Include="DiaChiCongKhai.cs" />
+    <Compile Include="NhanVien\DangNhap.aspx.cs">
+      <DependentUpon>DangNhap.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PhanQuyen.cs" />
+    <Compile Include="nhanVienPhucVu\PhucVuService.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Admin\Admin.Master" />
+    <Content Include="KH\GDC.Master" />
+    <Content Include="img\**\*.jpg;img\**\*.jpeg;img\**\*.png;img\**\*.webp;img\**\*.gif" />
+    <Content Include="Images\MonAn\**\*.jpg;Images\MonAn\**\*.jpeg;Images\MonAn\**\*.png;Images\MonAn\**\*.webp;Images\MonAn\**\*.gif" />
+    <Compile Include="XacThucMatKhau.cs" />
+    <EmbeddedResource Include="App_Data\SQLQuery1.sql" Condition="'$(Configuration)' != 'Release'">
+      <LogicalName>BunDauQR.SQLQuery1.sql</LogicalName>
+    </EmbeddedResource>
+    <Content Include="nhanVienPhucVu\DashboardNhanVien.Master" />
+    <Content Include="boPhanBep\DashboardBep.Master" />
+    <None Include="packages.config" />
+    <None Include="Web.Debug.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </None>
+    <None Include="Web.Release.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Models\" />
+  </ItemGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
+    <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
+  </PropertyGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <ExcludeApp_Data>true</ExcludeApp_Data>
+  </PropertyGroup>
+  <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v10.0\WebApplications\Microsoft.WebApplication.targets" Condition="false" />
+  <ProjectExtensions>
+    <VisualStudio>
+      <FlavorProperties GUID="{349c5851-65df-11da-9384-00065b846f21}">
+        <WebProjectProperties>
+          <UseIIS>True</UseIIS>
+          <AutoAssignPort>True</AutoAssignPort>
+          <DevelopmentServerPort>52996</DevelopmentServerPort>
+          <DevelopmentServerVPath>/</DevelopmentServerVPath>
+          <IISUrl>https://localhost:44387/</IISUrl>
+          <NTLMAuthentication>False</NTLMAuthentication>
+          <UseCustomServer>False</UseCustomServer>
+          <CustomServerUrl>
+          </CustomServerUrl>
+          <SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
+        </WebProjectProperties>
+      </FlavorProperties>
+    </VisualStudio>
+  </ProjectExtensions>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', 'packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
+  </Target>
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+</Project>
