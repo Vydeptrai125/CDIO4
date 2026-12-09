@@ -35,6 +35,46 @@ namespace BunDauQR.Admin
             }
         }
 
+        protected string LayDuongDanAnh(object hinhAnhObj)
+        {
+            string fallback = "data:image/svg+xml;utf8," + Server.UrlEncode(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'>" +
+                "<rect width='200' height='200' fill='#f6f1ef'/>" +
+                "<text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#850024' font-family='sans-serif' font-size='15' font-weight='bold'>Chưa có ảnh</text>" +
+                "</svg>");
+
+            string img = hinhAnhObj == null || hinhAnhObj == DBNull.Value ? "" : hinhAnhObj.ToString().Trim();
+            if (string.IsNullOrEmpty(img))
+                return fallback;
+
+            if (img.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                img.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                img.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                return img;
+
+            string virtualPath = (img.StartsWith("~/") || img.StartsWith("/")) ? img : "~/Images/MonAn/" + img;
+            try
+            {
+                if (File.Exists(Server.MapPath(virtualPath)))
+                    return ResolveUrl(virtualPath);
+
+                string fileName = Path.GetFileName(img.Replace('\\', '/'));
+                string altImg = "~/img/" + fileName;
+                if (File.Exists(Server.MapPath(altImg)))
+                    return ResolveUrl(altImg);
+
+                string altMonAn = "~/Images/MonAn/" + fileName;
+                if (File.Exists(Server.MapPath(altMonAn)))
+                    return ResolveUrl(altMonAn);
+            }
+            catch
+            {
+                return fallback;
+            }
+
+            return fallback;
+        }
+
         private void LoadDanhSach()
         {
             using (SqlConnection conn = new SqlConnection(ConnectionString))
@@ -315,9 +355,11 @@ namespace BunDauQR.Admin
             using (SqlConnection conn = new SqlConnection(ConnectionString))
             {
                 string query = @"
-                    SELECT m.MaMon, m.MaDanhMuc, dm.TenDanhMuc, m.TenMon, m.Gia, m.HinhAnh, m.HetMon
+                    SELECT m.MaMon, m.MaDanhMuc, dm.TenDanhMuc, m.TenMon, m.Gia,
+                           COALESCE(NULLIF(LTRIM(RTRIM(m.HinhAnh)), N''), t.HinhAnh) AS HinhAnh, m.HetMon
                     FROM MonAn m
                     INNER JOIN DanhMuc dm ON m.MaDanhMuc = dm.MaDanhMuc
+                    LEFT JOIN Topping t ON t.MaTopping = m.MaTopping
                     WHERE m.DaXoa = 0 AND (@MaDanhMuc = 0 OR m.MaDanhMuc = @MaDanhMuc)
                     ORDER BY m.MaDanhMuc ASC, m.MaMon DESC";
 

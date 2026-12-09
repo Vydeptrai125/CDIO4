@@ -227,9 +227,8 @@
                                     <ItemTemplate>
                                         <div class="flex items-center gap-3.5">
                                             <div class="w-12 h-12 rounded-xl overflow-hidden bg-surface-container-low ring-1 ring-black/5 shadow-sm shrink-0">
-                                                <img src='<%# Eval("HinhAnh") == DBNull.Value || string.IsNullOrEmpty(Eval("HinhAnh").ToString()) ? "" : (Eval("HinhAnh").ToString().StartsWith("~/") || Eval("HinhAnh").ToString().StartsWith("/") || Eval("HinhAnh").ToString().StartsWith("http") ? ResolveUrl(Eval("HinhAnh").ToString()) : ResolveUrl("~/Images/MonAn/" + Eval("HinhAnh").ToString())) %>'
-                                                     alt="" class="w-full h-full object-cover"
-                                                     onerror="this.style.visibility='hidden'" />
+                                                <img src='<%# LayDuongDanAnh(Eval("HinhAnh")) %>'
+                                                     alt='<%#: Eval("TenMon") %>' class="w-full h-full object-cover" />
                                             </div>
                                             <div class="flex flex-col">
                                                 <span class="font-semibold text-on-surface group-hover:text-primary transition-colors"><%#: Eval("TenMon") %></span>

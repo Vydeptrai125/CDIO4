@@ -8,20 +8,34 @@ namespace BunDauQR.KH
 {
     public partial class AI : System.Web.UI.Page
     {
-        const string KeyCrit = "AICrit";     // tiêu chí đã dùng để tạo combo hiện tại
-        const string KeyCombo = "AICombo";   // combo hiện tại (danh sách MaMon + SoLuong)
+        const string KeyCrit = "AICrit_V2";
+        const string KeyPackages = "AIPackages_V2";
+        const string KeyActivePkg = "AIActivePkg_V2";
 
         const string MsgOk = "mb-space-md p-3 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md";
         const string MsgErr = "mb-space-md p-3 rounded-xl bg-error-container text-on-error-container font-label-md text-label-md";
 
-        // Dùng trong AI.aspx: <%= MatchPct %> ...
+        const string TabOn = "flex flex-col items-start p-3 rounded-xl border-2 border-primary bg-primary-fixed/35 text-left transition-all shadow-sm";
+        const string TabOff = "flex flex-col items-start p-3 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-left transition-all";
+
         protected int MatchPct = 0;
         protected string MatchLabel = "";
 
         List<MonAnInfo> _menuCache;
-        List<MonAnInfo> MenuAn
+        List<MonAnInfo> MenuAn => _menuCache ?? (_menuCache = XuLy.LayMonAn());
+
+        Dictionary<int, int> _salesCache;
+        Dictionary<int, int> BanChay => _salesCache ?? (_salesCache = AIGoiY.LayBanChay30Ngay());
+
+        int ActivePkg
         {
-            get { return _menuCache ?? (_menuCache = XuLy.LayMonAn()); }
+            get
+            {
+                object v = Session[KeyActivePkg];
+                int idx = v is int ? (int)v : 1;
+                return idx < 0 || idx > 2 ? 1 : idx;
+            }
+            set { Session[KeyActivePkg] = value < 0 || value > 2 ? 1 : value; }
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -31,32 +45,39 @@ namespace BunDauQR.KH
 
             if (IsPostBack) return;
 
-            // Lần đầu vào trang: hiện lại tiêu chí đã chọn trước đó (hoặc mặc định) và tạo combo ngay
             AICriteria c = Session[KeyCrit] as AICriteria ?? new AICriteria();
             hfDiners.Value = c.DinersKey;
             hfTaste.Value = c.Taste;
             hfBudget.Value = c.BudgetPerPerson.ToString();
             hfOpts.Value = c.OptsString;
 
-            if (Session[KeyCombo] == null) Phantich(c);
+            if (Session[KeyPackages] == null) Phantich(c);
         }
 
-        // PreRender: chạy sau các sự kiện (phân tích / đổi món / thêm giỏ) nên luôn hiển thị đúng combo mới nhất
         protected void Page_PreRender(object sender, EventArgs e)
         {
+            bool isEn = NgonNguKH.LaTiengAnh;
             Title = NgonNguKH.T("AI Gợi Ý Món Ăn", "AI Menu Picks");
+
             BanInfo ban = XuLy.BanHienTai;
             ViewState["BanCuaTrang"] = ban?.MaQR;
             litKhach.Text = ban == null
-                ? NgonNguKH.T("Khách", "Guest")
+                ? NgonNguKH.T("Khách tại quán", "Guest")
                 : NgonNguKH.T("Khách ", "Guest · ") + Server.HtmlEncode(NgonNguKH.DichBan(ban.TenBan));
 
+            var crit = Session[KeyCrit] as AICriteria ?? new AICriteria();
+            var pkgs = Session[KeyPackages] as List<List<AILineState>>;
             AIResult r = null;
+            AIResult[] allViews = new AIResult[3];
+
             try
             {
-                var state = Session[KeyCombo] as List<AILineState>;
-                var crit = Session[KeyCrit] as AICriteria ?? new AICriteria();
-                if (state != null) r = AIGoiY.BuildView(state, crit, MenuAn);
+                if (pkgs != null && pkgs.Count == 3)
+                {
+                    for (int i = 0; i < 3; i++)
+                        allViews[i] = AIGoiY.BuildView(pkgs[i], crit, MenuAn, BanChay, i, isEn);
+                    r = allViews[ActivePkg];
+                }
             }
             catch (Exception ex)
             {
@@ -72,12 +93,22 @@ namespace BunDauQR.KH
             pnlNone.Visible = !co;
             if (!co) return;
 
+            // 3 tab so sánh gói combo
+            int act = ActivePkg;
+            btnPkg0.CssClass = act == 0 ? TabOn : TabOff;
+            btnPkg1.CssClass = act == 1 ? TabOn : TabOff;
+            btnPkg2.CssClass = act == 2 ? TabOn : TabOff;
+            litPkg0Price.Text = allViews[0] != null ? XuLy.Vnd(allViews[0].Total) : "0đ";
+            litPkg1Price.Text = allViews[1] != null ? XuLy.Vnd(allViews[1].Total) : "0đ";
+            litPkg2Price.Text = allViews[2] != null ? XuLy.Vnd(allViews[2].Total) : "0đ";
+
             MatchPct = r.MatchPct;
             MatchLabel = r.MatchPct >= 90 ? NgonNguKH.T("Độ Phù Hợp Rất Cao", "Excellent Match")
                        : r.MatchPct >= 75 ? NgonNguKH.T("Độ Phù Hợp Cao", "Great Match")
                        : r.MatchPct >= 60 ? NgonNguKH.T("Độ Phù Hợp Khá", "Good Match")
                        : NgonNguKH.T("Độ Phù Hợp Trung Bình", "Fair Match");
 
+            litPkgBadge.Text = Server.HtmlEncode(r.PackageBadge);
             litTitle.Text = Server.HtmlEncode(r.Title);
             litSummary.Text = Server.HtmlEncode(r.Summary);
             litTotal.Text = XuLy.Vnd(r.Total);
@@ -111,17 +142,17 @@ namespace BunDauQR.KH
             ClientScript.RegisterStartupScript(GetType(), "toast", js, true);
         }
 
-        /// <summary>Tạo combo mới theo tiêu chí và lưu vào Session.</summary>
         void Phantich(AICriteria c)
         {
             try
             {
                 Session[KeyCrit] = c;
-                Session[KeyCombo] = AIGoiY.Recommend(c, MenuAn);
+                Session[KeyPackages] = AIGoiY.RecommendAll(c, MenuAn, BanChay);
+                ActivePkg = AIGoiY.DefaultPackageIndex(c);
             }
             catch (Exception ex)
             {
-                Session[KeyCombo] = new List<AILineState>();
+                Session[KeyPackages] = null;
                 Trace.Warn("AI", "Không tạo được gợi ý.", ex);
                 ShowMsg(Context.IsCustomErrorEnabled
                     ? NgonNguKH.T("Chưa thể tạo gợi ý. Vui lòng thử lại sau.", "Unable to generate recommendations. Please try again later.")
@@ -129,14 +160,20 @@ namespace BunDauQR.KH
             }
         }
 
-        // Nút "Phân Tích & Gợi Ý Thực Đơn"
         protected void btnRun_Click(object sender, EventArgs e)
         {
             AICriteria c = AICriteria.Parse(hfDiners.Value, hfTaste.Value, hfBudget.Value, hfOpts.Value);
             Phantich(c);
         }
 
-        // Nút đổi món ở mục "Gợi Ý Thay Thế"
+        protected void btnPkg_Click(object sender, EventArgs e)
+        {
+            var btn = sender as LinkButton;
+            int idx;
+            if (btn != null && int.TryParse(btn.CommandArgument, out idx))
+                ActivePkg = idx;
+        }
+
         protected void rptAlt_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
             if (e.CommandName != "swap") return;
@@ -145,21 +182,24 @@ namespace BunDauQR.KH
             int oldId, newId;
             if (p.Length != 2 || !int.TryParse(p[0], out oldId) || !int.TryParse(p[1], out newId)) return;
 
-            var state = Session[KeyCombo] as List<AILineState>;
-            if (state == null) return;
+            var pkgs = Session[KeyPackages] as List<List<AILineState>>;
+            if (pkgs == null || pkgs.Count != 3) return;
 
             MonAnInfo moi = MenuAn.FirstOrDefault(m => m.MaMon == newId && !m.HetMon);
             MonAnInfo cu = MenuAn.FirstOrDefault(m => m.MaMon == oldId);
-            if (moi == null) { ShowMsg(NgonNguKH.T("Món này hiện đã hết, vui lòng chọn món khác.", "This dish is currently sold out, please pick another."), false); return; }
+            if (moi == null)
+            {
+                ShowMsg(NgonNguKH.T("Món này hiện đã hết, vui lòng chọn món khác.", "This dish is currently sold out, please pick another."), false);
+                return;
+            }
 
-            AIGoiY.Swap(state, oldId, newId);
-            Session[KeyCombo] = state;
+            AIGoiY.Swap(pkgs[ActivePkg], oldId, newId);
+            Session[KeyPackages] = pkgs;
             Toast(NgonNguKH.LaTiengAnh
                 ? ("Swapped " + (cu == null ? "dish" : NgonNguKH.DichMon(cu.TenMon)) + " to " + NgonNguKH.DichMon(moi.TenMon) + ".")
                 : ("Đã đổi " + (cu == null ? "món" : cu.TenMon) + " sang " + moi.TenMon + "."), false);
         }
 
-        // Nút "Thêm Toàn Bộ Vào Giỏ"
         protected void btnAddCombo_Click(object sender, EventArgs e)
         {
             if (!Equals(ViewState["BanCuaTrang"], XuLy.BanHienTai?.MaQR))
@@ -167,22 +207,28 @@ namespace BunDauQR.KH
                 ShowMsg(NgonNguKH.T("Bàn đã thay đổi. Hãy kiểm tra lại trước khi thêm gợi ý vào giỏ.", "Your table has changed. Please verify before adding to cart."), false);
                 return;
             }
-            var state = Session[KeyCombo] as List<AILineState>;
+
+            var pkgs = Session[KeyPackages] as List<List<AILineState>>;
             var crit = Session[KeyCrit] as AICriteria ?? new AICriteria();
-            if (state == null) { ShowMsg(NgonNguKH.T("Chưa có combo để thêm.", "No combo to add yet."), false); return; }
-
-            AIResult r = AIGoiY.BuildView(state, crit, MenuAn);
-            if (r.Lines.Count == 0) { ShowMsg(NgonNguKH.T("Combo hiện chưa có món nào để thêm.", "This combo has no items to add."), false); return; }
-
-            foreach (AILine l in r.Lines)
+            if (pkgs == null || pkgs.Count != 3)
             {
-                // Giá và topping được lấy lại từ database, không tin dữ liệu từ trình duyệt
-                XuLy.ThemVaoGio(l.Mon, l.Qty, l.Note);
+                ShowMsg(NgonNguKH.T("Chưa có combo để thêm.", "No combo to add yet."), false);
+                return;
             }
 
+            AIResult r = AIGoiY.BuildView(pkgs[ActivePkg], crit, MenuAn, BanChay, ActivePkg, NgonNguKH.LaTiengAnh);
+            if (r.Lines.Count == 0)
+            {
+                ShowMsg(NgonNguKH.T("Combo hiện chưa có món nào để thêm.", "This combo has no items to add."), false);
+                return;
+            }
+
+            foreach (AILine l in r.Lines)
+                XuLy.ThemVaoGio(l.Mon, l.Qty, l.Note);
+
             Toast(NgonNguKH.LaTiengAnh
-                ? ("Added combo (" + NgonNguKH.SoPhan(r.TongPhan) + " • " + XuLy.Vnd(r.Total) + ") to cart!")
-                : ("Đã thêm combo (" + r.TongPhan + " phần • " + XuLy.Vnd(r.Total) + ") vào giỏ hàng!"), true);
+                ? ("Added " + r.PackageBadge + " (" + NgonNguKH.SoPhan(r.TongPhan) + " • " + XuLy.Vnd(r.Total) + ") to cart!")
+                : ("Đã thêm " + r.PackageBadge + " (" + r.TongPhan + " phần • " + XuLy.Vnd(r.Total) + ") vào giỏ hàng!"), true);
         }
     }
 }
