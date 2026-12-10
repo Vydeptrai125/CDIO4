@@ -24,6 +24,12 @@
                     Trống (<span id="countBanEmpty">0</span>)
                 </button>
             </div>
+
+            <button type="button" id="btnQuickCleanAll" onclick="BanPage.donNhanhTatCa()"
+                    class="hidden min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[14px] shadow-sm inline-flex items-center gap-2 transition-all active:scale-[0.98]">
+                <span class="material-symbols-outlined text-[20px]">cleaning_services</span>
+                <span>Dọn nhanh (<span id="countBanReadyClean">0</span> bàn đã xong)</span>
+            </button>
         </div>
 
         <!-- Lọc theo khu vực (lấy động từ bảng Ban) -->
@@ -176,10 +182,19 @@
                 const allCount = zoneFiltered.length;
                 const occCount = zoneFiltered.filter(function (b) { return b.dangCoKhach; }).length;
                 const emptyCount = zoneFiltered.filter(function (b) { return !b.dangCoKhach; }).length;
+                const readyCleanCount = state.tables.filter(function (b) { return b.coTheDon; }).length;
 
                 document.getElementById("countBanAll").textContent = allCount;
                 document.getElementById("countBanOccupied").textContent = occCount;
                 document.getElementById("countBanEmpty").textContent = emptyCount;
+
+                const btnQuick = document.getElementById("btnQuickCleanAll");
+                const countReady = document.getElementById("countBanReadyClean");
+                if (btnQuick && countReady) {
+                    countReady.textContent = readyCleanCount;
+                    if (readyCleanCount > 0) btnQuick.classList.remove("hidden");
+                    else btnQuick.classList.add("hidden");
+                }
 
                 document.querySelectorAll(".status-tab").forEach(function (btn) {
                     const key = btn.getAttribute("data-status");
@@ -566,12 +581,38 @@
                 setInterval(function () { taiDuLieu(false); }, POLL_MS);
             });
 
+            async function donNhanhTatCa() {
+                const readyCount = state.tables.filter(function (b) { return b.coTheDon; }).length;
+                if (readyCount <= 0) return;
+                if (!window.confirm("Xác nhận dọn nhanh tất cả " + readyCount + " bàn đã thanh toán xong?")) return;
+
+                const btn = document.getElementById("btnQuickCleanAll");
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await PhucVuCommon.goiWebMethod("Ban.aspx/DonTatCaBanDaXong", {});
+                    PhucVuCommon.capNhatTrangThaiKetNoi(true);
+                    if (res && res.ok) {
+                        PhucVuCommon.hienThongBao(res.thongBao || "Đã dọn nhanh bàn xong.", "thanhcong");
+                        if (typeof res.soChoPhucVu === "number") PhucVuCommon.capNhatBadgeChoPhucVu(res.soChoPhucVu);
+                        await taiDuLieu(false);
+                    } else {
+                        PhucVuCommon.hienThongBao((res && res.thongBao) || "Không thể dọn nhanh bàn.", "loi");
+                    }
+                } catch (e) {
+                    PhucVuCommon.capNhatTrangThaiKetNoi(false);
+                    PhucVuCommon.hienThongBao("Mất kết nối, không thể dọn nhanh bàn.", "loi");
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+
             return {
                 moGoiMon: moGoiMon,
                 chonTrangThai: chonTrangThai,
                 moDonBan: moDonBan,
                 dongDonBan: dongDonBan,
                 xacNhanDonBan: xacNhanDonBan,
+                donNhanhTatCa: donNhanhTatCa,
                 moDoiBan: moDoiBan,
                 dongDoiBan: dongDoiBan,
                 xacNhanDoiBan: xacNhanDoiBan

@@ -1,4 +1,4 @@
-﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="DashboardNhanVien.Master.cs" Inherits="BunDauQR.nhanVienPhucVu.DashboardNhanVien" %>
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="DashboardNhanVien.Master.cs" Inherits="BunDauQR.nhanVienPhucVu.DashboardNhanVien" %>
 
 <!DOCTYPE html>
 <html lang="vi" class='<%: Request.Url.DnsSafeHost.EndsWith(".somee.com", StringComparison.OrdinalIgnoreCase) ? "somee-host" : "" %>'>
@@ -437,6 +437,14 @@
                 const right = document.createElement("div");
                 right.className = "flex items-center gap-1.5 shrink-0";
 
+                if (tuyChon && tuyChon.actionLabel && tuyChon.actionUrl) {
+                    const actionLink = document.createElement("a");
+                    actionLink.href = tuyChon.actionUrl;
+                    actionLink.className = "min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#881337] hover:bg-[#640023] text-[#ffffff] text-[13px] font-bold inline-flex items-center whitespace-nowrap transition-all active:scale-[0.98]";
+                    actionLink.textContent = tuyChon.actionLabel;
+                    right.appendChild(actionLink);
+                }
+
                 if (tuyChon && typeof tuyChon.onRetry === "function") {
                     const retryBtn = document.createElement("button");
                     retryBtn.type = "button";
@@ -470,8 +478,89 @@
                 }, duration);
             }
 
+            const SEEN_READY_KEY = "phuc_vu_seen_ready_ids";
+            const READY_API_URL = '<%= ResolveUrl("~/nhanVienPhucVu/ChoPhucVu.aspx/LayDanhSachChoPhucVu") %>';
+            const READY_PAGE_URL = '<%= ResolveUrl("~/nhanVienPhucVu/ChoPhucVu.aspx") %>';
+
+            function docDanhSachMonDaThay() {
+                try {
+                    const raw = sessionStorage.getItem(SEEN_READY_KEY);
+                    if (!raw) return null;
+                    const arr = JSON.parse(raw);
+                    return Array.isArray(arr) ? new Set(arr) : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function luuDanhSachMonDaThay(ids) {
+                try {
+                    sessionStorage.setItem(SEEN_READY_KEY, JSON.stringify(Array.from(ids || [])));
+                } catch (e) { }
+            }
+
+            function batTheoDoiMonChoPhucVuToanCuc() {
+                const badge = document.getElementById("badgeChoPhucVu");
+                // Trang ChoPhucVu.aspx đã có vòng lặp tự làm mới 3s riêng
+                if (!badge || badge.getAttribute("data-active") === "1") return;
+
+                let seenIds = docDanhSachMonDaThay();
+                let isChecking = false;
+
+                async function kiemTraMonMoi() {
+                    if (isChecking || document.hidden) return;
+                    isChecking = true;
+                    try {
+                        const res = await goiWebMethod(READY_API_URL, {});
+                        if (!res || !res.ok) return;
+                        capNhatTrangThaiKetNoi(true);
+
+                        const list = Array.isArray(res.danhSach) ? res.danhSach : [];
+                        capNhatBadgeChoPhucVu(typeof res.soChoPhucVu === "number" ? res.soChoPhucVu : list.length);
+
+                        const currentIds = new Set(list.map(function (it) { return it.maChiTiet; }));
+                        if (seenIds === null) {
+                            seenIds = currentIds;
+                            luuDanhSachMonDaThay(seenIds);
+                            return;
+                        }
+
+                        const moiRa = list.filter(function (it) { return !seenIds.has(it.maChiTiet); });
+                        seenIds = currentIds;
+                        luuDanhSachMonDaThay(seenIds);
+
+                        if (moiRa.length > 0) {
+                            phatAmBao();
+                            let msg = "";
+                            if (moiRa.length === 1) {
+                                const it = moiRa[0];
+                                msg = "Bếp vừa xong: " + (it.tenMon || "Món mới") + " ×" + (it.soLuong || 1) + " (" + (it.tenBan || "") + ")";
+                            } else {
+                                const bans = Array.from(new Set(moiRa.map(function (x) { return x.tenBan; }).filter(Boolean)));
+                                msg = "Bếp vừa xong " + moiRa.length + " món mới" + (bans.length ? " (" + bans.join(", ") + ")" : "") + "!";
+                            }
+                            hienThongBao(msg, "moi", {
+                                actionLabel: "Xem ngay",
+                                actionUrl: READY_PAGE_URL
+                            });
+                        }
+                    } catch (e) {
+                        // Không ghi đè trạng thái mạng nếu trang con tự quản lý
+                    } finally {
+                        isChecking = false;
+                    }
+                }
+
+                setTimeout(kiemTraMonMoi, 800);
+                setInterval(kiemTraMonMoi, 4000);
+                document.addEventListener("visibilitychange", function () {
+                    if (!document.hidden) kiemTraMonMoi();
+                });
+            }
+
             document.addEventListener("DOMContentLoaded", function () {
                 capNhatTrangThaiKetNoi(navigator.onLine !== false);
+                batTheoDoiMonChoPhucVuToanCuc();
 
                 const unlock = function () {
                     khoiTaoAudio();
@@ -514,7 +603,8 @@
                 capNhatBadgeChoPhucVu: capNhatBadgeChoPhucVu,
                 capNhatTrangThaiKetNoi: capNhatTrangThaiKetNoi,
                 goiWebMethod: goiWebMethod,
-                hienThongBao: hienThongBao
+                hienThongBao: hienThongBao,
+                luuDanhSachMonDaThay: luuDanhSachMonDaThay
             };
         })();
     </script>

@@ -72,26 +72,24 @@
             <div class="w-16 h-16 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary-container shadow-sm">
                 <span class="material-symbols-outlined text-[32px]">soup_kitchen</span>
             </div>
-            <h2 class="font-headline-md text-headline-md text-primary font-semibold"><%: DonDaHuy ? BunDauQR.KH.NgonNguKH.T("Đơn đã hủy", "Order cancelled") : BunDauQR.KH.NgonNguKH.T("Đã gửi món tới bếp", "Order sent to kitchen") %></h2>
-            <strong class="rounded-full bg-surface-container px-3 py-1.5 text-primary"><%: TrangThaiThanhToan %></strong>
+            <h2 id="doneHeading" class="font-headline-md text-headline-md text-primary font-semibold"><%: DonDaHuy ? BunDauQR.KH.NgonNguKH.T("Đơn đã hủy", "Order cancelled") : BunDauQR.KH.NgonNguKH.T("Đã gửi món tới bếp", "Order sent to kitchen") %></h2>
+            <strong id="doneStatusBadge" class="rounded-full bg-surface-container px-3 py-1.5 text-primary"><%: TrangThaiThanhToan %></strong>
             <p class="font-body-md text-body-md text-on-surface-variant"><asp:Literal ID="litDoneNote" runat="server" /></p>
             <div class="w-full mt-space-sm p-space-md rounded-xl bg-surface-container flex flex-col gap-2 font-body-md text-body-md">
                 <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Mã đơn", "Order #") %></span><span class="font-semibold text-on-surface">#<asp:Literal ID="litDoneMa" runat="server" /></span></div>
-                <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Bàn", "Table") %></span><span class="font-semibold text-on-surface"><asp:Literal ID="litDoneBan" runat="server" /></span></div>
+                <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Bàn", "Table") %></span><span id="doneTableText" class="font-semibold text-on-surface"><asp:Literal ID="litDoneBan" runat="server" /></span></div>
                 <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Phương thức", "Method") %></span><span class="font-semibold text-on-surface"><asp:Literal ID="litDonePT" runat="server" /></span></div>
                 <div class="flex justify-between"><span class="text-on-surface-variant"><asp:Literal ID="litDoneTienLabel" runat="server" /></span><span class="font-title-lg text-title-lg font-bold text-primary"><asp:Literal ID="litDoneTien" runat="server" /></span></div>
                 <% if (LuotHienTai != null && !string.IsNullOrEmpty(LuotHienTai.MaYeuCauOnline)) { %>
                     <div class="text-left text-sm"><span class="block text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Mã yêu cầu thanh toán", "Payment request code") %></span><strong class="break-all"><%: LuotHienTai.MaYeuCauOnline %></strong></div>
                 <% } %>
                 <% if (HoaDonDaGui != null) { %>
-                    <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Tổng hóa đơn", "Total bill") %> #<%: HoaDonDaGui.MaDonHang %></span><strong><%: BunDauQR.XuLy.Vnd(HoaDonDaGui.TongTien) %></strong></div>
-                    <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Còn phải thu", "Balance due") %></span><strong><%: BunDauQR.XuLy.Vnd(ConPhaiThu) %></strong></div>
-                    <% if (TienHoanLai > 0) { %>
-                        <div class="mt-1 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-left text-xs text-amber-900">
-                            <strong><%= BunDauQR.KH.NgonNguKH.T("Cần hoàn lại khách:", "Refund due:") %> <%: BunDauQR.XuLy.Vnd(TienHoanLai) %></strong>
-                            <span class="block mt-0.5"><%= BunDauQR.KH.NgonNguKH.T("Vui lòng báo nhân viên để nhận lại tiền chênh lệch sau khi hủy món.", "Please notify staff to receive the refund for cancelled item(s).") %></span>
-                        </div>
-                    <% } %>
+                    <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Tổng hóa đơn", "Total bill") %> #<%: HoaDonDaGui.MaDonHang %></span><strong id="doneTotalBill"><%: BunDauQR.XuLy.Vnd(HoaDonDaGui.TongTien) %></strong></div>
+                    <div class="flex justify-between"><span class="text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Còn phải thu", "Balance due") %></span><strong id="doneBalanceDue"><%: BunDauQR.XuLy.Vnd(ConPhaiThu) %></strong></div>
+                    <div id="doneRefundBox" class='<%= TienHoanLai > 0 ? "mt-1 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-left text-xs text-amber-900" : "hidden mt-1 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-left text-xs text-amber-900" %>'>
+                        <strong><%= BunDauQR.KH.NgonNguKH.T("Cần hoàn lại khách:", "Refund due:") %> <span id="doneRefundAmount"><%: BunDauQR.XuLy.Vnd(TienHoanLai) %></span></strong>
+                        <span class="block mt-0.5"><%= BunDauQR.KH.NgonNguKH.T("Vui lòng báo nhân viên để nhận lại tiền chênh lệch sau khi hủy món.", "Please notify staff to receive the refund for cancelled item(s).") %></span>
+                    </div>
                     <p class="text-left text-sm text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Các lượt cùng bàn và cùng cách trả có thể được gộp vào một hóa đơn.", "Orders from the same table with the same payment method may be combined into one bill.") %></p>
                 <% } %>
             </div>
@@ -110,24 +108,22 @@
                     <div class="flex flex-col gap-2">
                         <asp:Repeater ID="rptDoneItems" runat="server" OnItemCommand="rptDoneItems_ItemCommand">
                             <ItemTemplate>
-                                <div class="flex items-center justify-between gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low px-3 py-2.5 text-sm">
+                                <div data-ct='<%# Eval("MaChiTiet") %>' class="js-done-item flex items-center justify-between gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low px-3 py-2.5 text-sm">
                                     <div class="min-w-0">
-                                        <div class="font-semibold text-on-surface <%# Convert.ToString(Eval("TrangThai")) == "DaHuy" ? "line-through opacity-60" : "" %>">
+                                        <div class="js-dish-title font-semibold text-on-surface <%# Convert.ToString(Eval("TrangThai")) == "DaHuy" ? "line-through opacity-60" : "" %>">
                                             <%#: BunDauQR.KH.NgonNguKH.DichMon(Eval("TenMon")) %> × <%# Eval("SoLuong") %>
                                         </div>
                                         <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
-                                            <span class="px-2 py-0.5 rounded-full font-semibold <%# Convert.ToString(Eval("TrangThai")) == "DaHuy" ? "bg-rose-100 text-rose-700" : Convert.ToString(Eval("TrangThai")) == "DangCheBien" ? "bg-amber-100 text-amber-800" : Convert.ToString(Eval("TrangThai")) == "DaPhucVu" ? "bg-emerald-100 text-emerald-800" : "bg-surface-container text-on-surface-variant" %>">
+                                            <span class="js-dish-status px-2 py-0.5 rounded-full font-semibold <%# Convert.ToString(Eval("TrangThai")) == "DaHuy" ? "bg-rose-100 text-rose-700" : Convert.ToString(Eval("TrangThai")) == "DangCheBien" ? "bg-amber-100 text-amber-800" : Convert.ToString(Eval("TrangThai")) == "SanSangPhucVu" ? "bg-sky-100 text-sky-800" : Convert.ToString(Eval("TrangThai")) == "DaPhucVu" ? "bg-emerald-100 text-emerald-800" : "bg-surface-container text-on-surface-variant" %>">
                                                 <%#: TenTrangThaiMon(Eval("TrangThai")) %>
                                             </span>
-                                            <asp:PlaceHolder runat="server" Visible='<%# Convert.ToString(Eval("TrangThai")) == "DangCheBien" %>'>
-                                                <span class="text-[11px] text-on-surface-variant"><%= BunDauQR.KH.NgonNguKH.T("Gọi nhân viên nếu muốn đổi/hủy", "Ask staff to change/cancel") %></span>
-                                            </asp:PlaceHolder>
+                                            <span class="js-dish-cooking-hint text-[11px] text-on-surface-variant <%# Convert.ToString(Eval("TrangThai")) == "DangCheBien" ? "" : "hidden" %>"><%= BunDauQR.KH.NgonNguKH.T("Gọi nhân viên nếu muốn đổi/hủy", "Ask staff to change/cancel") %></span>
                                         </div>
                                     </div>
                                     <asp:LinkButton ID="btnHuyMonKH" runat="server" CommandName="huy" CommandArgument='<%# Eval("MaChiTiet") %>'
                                         Visible='<%# Convert.ToString(Eval("TrangThai")) == "ChoCheBien" %>' CausesValidation="false"
                                         OnClientClick='<%# BunDauQR.KH.NgonNguKH.T("return confirm(\"Bạn muốn hủy món này? (Bếp chưa chế biến)\");", "return confirm(\"Cancel this dish? (Kitchen has not started cooking)\");") %>'
-                                        CssClass="shrink-0 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold transition-colors">
+                                        CssClass="js-dish-cancel-btn shrink-0 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold transition-colors">
                                         <%= BunDauQR.KH.NgonNguKH.T("Hủy món", "Cancel") %>
                                     </asp:LinkButton>
                                 </div>
@@ -156,8 +152,8 @@
             <a href='<%= ResolveUrl("~/KH/Menu.aspx?muc=topping") %>' class="w-full py-3 rounded-xl bg-surface-container text-primary hover:bg-surface-container-high font-label-lg text-label-lg font-semibold transition-colors">
                 <%= BunDauQR.KH.NgonNguKH.T("Gọi thêm topping", "Order extra toppings") %>
             </a>
-            <% if (DaThanhToan) { %>
-            <a href='<%: ResolveUrl("~/KH/DanhGia.aspx?don=" + HoaDonDaGui.MaDonHang) %>' class="w-full py-3 rounded-xl bg-surface-container text-primary hover:bg-surface-container-high font-label-lg text-label-lg font-semibold transition-colors">
+            <% if (HoaDonDaGui != null) { %>
+            <a id="doneReviewLink" href='<%: ResolveUrl("~/KH/DanhGia.aspx?don=" + HoaDonDaGui.MaDonHang) %>' class='<%= DaThanhToan ? "w-full py-3 rounded-xl bg-surface-container text-primary hover:bg-surface-container-high font-label-lg text-label-lg font-semibold transition-colors" : "hidden w-full py-3 rounded-xl bg-surface-container text-primary hover:bg-surface-container-high font-label-lg text-label-lg font-semibold transition-colors" %>'>
                 <%= BunDauQR.KH.NgonNguKH.T("Đánh giá trải nghiệm", "Rate your experience") %>
             </a>
             <% } %>
@@ -414,5 +410,88 @@
     }
 
     setPaymentMethod('<%= DangChonTienMat ? "cash" : "qr" %>');
+
+    <% if (HoaDonDaGui != null) { %>
+    (function () {
+        var pollUrl = '<%= ResolveUrl("~/KH/ThanhToan.aspx/LayTrangThaiDon") %>';
+        var maDon = <%= HoaDonDaGui.MaDonHang %>;
+        var cancelHeading = '<%= BunDauQR.KH.NgonNguKH.T("Đơn đã hủy", "Order cancelled") %>';
+        var sentHeading = '<%= BunDauQR.KH.NgonNguKH.T("Đã gửi món tới bếp", "Order sent to kitchen") %>';
+
+        function statusClass(tt) {
+            if (tt === 'DaHuy') return 'js-dish-status px-2 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-700';
+            if (tt === 'DangCheBien') return 'js-dish-status px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800';
+            if (tt === 'SanSangPhucVu') return 'js-dish-status px-2 py-0.5 rounded-full font-semibold bg-sky-100 text-sky-800';
+            if (tt === 'DaPhucVu') return 'js-dish-status px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800';
+            return 'js-dish-status px-2 py-0.5 rounded-full font-semibold bg-surface-container text-on-surface-variant';
+        }
+
+        function applyStatus(d) {
+            if (!d || !d.ok) return;
+            var h = document.getElementById('doneHeading');
+            if (h) h.textContent = d.donDaHuy ? cancelHeading : sentHeading;
+            var badge = document.getElementById('doneStatusBadge');
+            if (badge) badge.textContent = d.trangThaiLabel;
+            var tbl = document.getElementById('doneTableText');
+            if (tbl && d.tenBan) tbl.textContent = d.tenBan;
+            var tot = document.getElementById('doneTotalBill');
+            if (tot) tot.textContent = d.tongTien;
+            var bal = document.getElementById('doneBalanceDue');
+            if (bal) bal.textContent = d.conPhaiThu;
+
+            var refBox = document.getElementById('doneRefundBox');
+            var refAmt = document.getElementById('doneRefundAmount');
+            if (refBox && refAmt) {
+                refAmt.textContent = d.hoanLaiText;
+                refBox.classList.toggle('hidden', !(d.hoanLai > 0));
+            }
+
+            var rev = document.getElementById('doneReviewLink');
+            if (rev) rev.classList.toggle('hidden', !d.daThanhToan);
+
+            (d.items || []).forEach(function (it) {
+                var row = document.querySelector('.js-done-item[data-ct="' + it.maChiTiet + '"]');
+                if (!row) return;
+                var title = row.querySelector('.js-dish-title');
+                if (title) {
+                    title.classList.toggle('line-through', it.trangThai === 'DaHuy');
+                    title.classList.toggle('opacity-60', it.trangThai === 'DaHuy');
+                }
+                var st = row.querySelector('.js-dish-status');
+                if (st) {
+                    st.textContent = it.trangThaiLabel;
+                    st.className = statusClass(it.trangThai);
+                }
+                var hint = row.querySelector('.js-dish-cooking-hint');
+                if (hint) hint.classList.toggle('hidden', it.trangThai !== 'DangCheBien');
+                var btn = row.querySelector('.js-dish-cancel-btn');
+                if (btn && it.trangThai !== 'ChoCheBien') btn.style.display = 'none';
+            });
+
+            if (d.daXongHet && timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+        }
+
+        function poll() {
+            if (document.hidden) return;
+            fetch(pollUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify({ maDon: maDon })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (res) { if (res && res.d) applyStatus(res.d); })
+            .catch(function () { });
+        }
+
+        var timer = setInterval(poll, 5000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && timer) poll();
+        });
+    })();
+    <% } %>
 </script>
 </asp:Content>

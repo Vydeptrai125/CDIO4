@@ -1,7 +1,10 @@
 <%@ Page Title="Thực Đơn" Language="C#" MasterPageFile="~/KH/GDC.Master" AutoEventWireup="true" CodeBehind="Menu.aspx.cs" Inherits="BunDauQR.KH.Menu" MaintainScrollPositionOnPostBack="true" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <script>document.documentElement.classList.add('customer-menu-page');</script>
+    <script>
+        document.documentElement.classList.add('customer-menu-page');
+        window.addEventListener('pageshow', function (ev) { if (ev.persisted) window.location.reload(); });
+    </script>
     <style>
         .customer-menu-page {
             --menu-bg: #faf7f5;

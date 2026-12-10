@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Web;
 using System.Web.Script.Services;
 using System.Web.Services;
@@ -34,6 +34,15 @@ namespace BunDauQR.nhanVienPhucVu
             if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.NhanVien))
                 return PhanQuyen.TuChoiApi<KetQuaThaoTacPhucVuDto>();
             return PhucVuService.XacNhanPhucVu(maChiTiet);
+        }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static KetQuaThaoTacPhucVuDto XacNhanPhucVuNhieu(long[] maChiTiets)
+        {
+            if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.NhanVien))
+                return PhanQuyen.TuChoiApi<KetQuaThaoTacPhucVuDto>();
+            return PhucVuService.XacNhanPhucVuNhieu(maChiTiets);
         }
     }
 }

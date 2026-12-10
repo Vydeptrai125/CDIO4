@@ -44,10 +44,14 @@
         <% if (Loi != null) { %><p role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-800"><%: Loi %></p><% } %>
         <% if (ThongBao != null) { %><p role="status" class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800"><%: ThongBao %></p><% } %>
         <% if (DuLieu != null) { %>
-            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Tổng quan hóa đơn">
+            <section class="grid grid-cols-2 sm:grid-cols-4 gap-4" aria-label="Tổng quan hóa đơn">
                 <div class="pay-panel shadow-card"><h2 class="text-sm text-on-surface-variant">Tổng hóa đơn</h2><p class="mt-1 text-2xl font-extrabold"><%: So(DuLieu.SoCho + DuLieu.SoDaTra) %></p></div>
                 <div class="pay-panel shadow-card"><h2 class="text-sm text-on-surface-variant">Chờ thanh toán</h2><p class="mt-1 text-2xl font-extrabold text-amber-800"><%: So(DuLieu.SoCho) %></p></div>
                 <div class="pay-panel shadow-card"><h2 class="text-sm text-on-surface-variant">Đã thanh toán</h2><p class="mt-1 text-2xl font-extrabold text-emerald-800"><%: So(DuLieu.SoDaTra) %></p></div>
+                <div class="pay-panel shadow-card <%: DuLieu.SoCanHoan > 0 ? "border-red-300 bg-red-50/40" : "" %>">
+                    <h2 class="text-sm <%: DuLieu.SoCanHoan > 0 ? "text-red-800 font-bold" : "text-on-surface-variant" %>">Cần hoàn tiền</h2>
+                    <p class="mt-1 text-2xl font-extrabold <%: DuLieu.SoCanHoan > 0 ? "text-red-700" : "text-on-surface-variant" %>"><%: So(DuLieu.SoCanHoan) %></p>
+                </div>
             </section>
 
             <section class="pay-panel shadow-card" aria-labelledby="payment-list-title">
@@ -64,6 +68,7 @@
                             <option value="all" <%= Loc == "all" ? "selected" : "" %>>Tất cả</option>
                             <option value="ChoThanhToan" <%= Loc == "ChoThanhToan" ? "selected" : "" %>>Chờ thanh toán</option>
                             <option value="DaThanhToan" <%= Loc == "DaThanhToan" ? "selected" : "" %>>Đã thanh toán</option>
+                            <option value="CanHoanTien" <%= Loc == "CanHoanTien" ? "selected" : "" %>>Cần hoàn tiền</option>
                         </select>
                     </label>
                     <button type="submit" name="paymentSearch" value="1" class="rounded-xl bg-primary-container hover:bg-primary px-4 py-2.5 text-sm font-bold text-white">Tìm hóa đơn</button>
@@ -82,16 +87,27 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-outline-variant">
-                            <% foreach (var dong in DuLieu.DanhSach) { %>
-                                <tr>
+                            <% foreach (var dong in DuLieu.DanhSach) {
+                                   bool canHoan = dong.TienCanHoan > 0; %>
+                                <tr class="<%: canHoan ? "bg-amber-50/60" : "" %>">
                                     <td class="p-3 font-bold text-primary whitespace-nowrap">
                                         <a class="hover:underline" href="<%: LienKet(dong.Ma, Trang) %>">HD-<%: dong.Ma %></a>
                                     </td><td class="p-3"><%: dong.Ban %></td>
                                     <td class="p-3 whitespace-nowrap"><%: NgayGio(dong.NgayTao) %></td>
                                     <td class="p-3 text-right font-bold whitespace-nowrap"><%: Tien(dong.Tong) %></td>
                                     <td class="p-3"><%: TenPhuongThuc(dong.PhuongThuc) %></td>
-                                    <td class="p-3"><span class="inline-block rounded-lg px-2 py-1 text-xs font-bold <%: dong.TrangThai == "DaThanhToan" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800" %>"><%: TenTrangThai(dong.TrangThai) %></span></td>
-                                    <td class="p-3 whitespace-nowrap"><a class="pay-link" href="<%: LienKet(dong.Ma, Trang) %>" aria-label="<%: (dong.TrangThai == "ChoThanhToan" && dong.PhienMo ? "Thanh toán HD-" : "Xem HD-") + dong.Ma %>"><%: dong.TrangThai == "ChoThanhToan" && dong.PhienMo ? "Thanh toán" : "Xem" %></a>
+                                    <td class="p-3">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="inline-block rounded-lg px-2 py-1 text-xs font-bold <%: dong.TrangThai == "DaThanhToan" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800" %>"><%: TenTrangThai(dong.TrangThai) %></span>
+                                            <% if (canHoan) { %>
+                                                <span class="inline-flex items-center gap-1 rounded-lg bg-red-100 px-2 py-1 text-xs font-bold text-red-800">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+                                                    Cần hoàn <%: Tien(dong.TienCanHoan) %>
+                                                </span>
+                                            <% } %>
+                                        </div>
+                                    </td>
+                                    <td class="p-3 whitespace-nowrap"><a class="pay-link <%: canHoan ? "!bg-red-600 !text-white hover:!bg-red-700" : "" %>" href="<%: LienKet(dong.Ma, Trang) %>" aria-label="<%: (canHoan ? "Hoàn tiền HD-" : dong.TrangThai == "ChoThanhToan" && dong.PhienMo ? "Thanh toán HD-" : "Xem HD-") + dong.Ma %>"><%: canHoan ? "Hoàn tiền" : (dong.TrangThai == "ChoThanhToan" && dong.PhienMo ? "Thanh toán" : "Xem") %></a>
                                         <a class="pay-link" href="<%: LienKetIn(dong.Ma) %>" target="_blank" rel="noopener" aria-label="In HD-<%: dong.Ma %>">In</a></td>
                                 </tr>
                             <% } %>
@@ -142,10 +158,16 @@
                             <% } else if (chuyenKhoan) { %>
                                 <h4 class="font-bold">Xác nhận thanh toán online</h4>
                                 <p class="text-sm mt-1 pay-money">Đã xác nhận <%: Tien(DuLieu.DaDoiSoat) %><% if (cho) { %> · Còn phải thu <%: Tien(conLai) %><% } %></p>
-                                <% if (DuLieu.DaDoiSoat > don.Tong) { %>
-                                    <div class="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                                        <p class="font-bold">Cần hoàn lại khách: <%: Tien(DuLieu.DaDoiSoat - don.Tong) %></p>
+                                <% if (DuLieu.DaDoiSoat > don.Tong) {
+                                       decimal soTienHoan = DuLieu.DaDoiSoat - don.Tong; %>
+                                    <div class="mt-2 rounded-xl border border-red-300 bg-red-50 p-3.5 text-xs text-red-900">
+                                        <p class="font-bold text-sm">Cần hoàn lại khách: <%: Tien(soTienHoan) %></p>
                                         <p class="mt-0.5">Đã thu <%: Tien(DuLieu.DaDoiSoat) %> · Giá trị hóa đơn sau hủy món còn <%: Tien(don.Tong) %>.</p>
+                                        <button type="submit" name="paymentAction" value="refund"
+                                            data-payment-confirm="Xác nhận bạn đã hoàn lại <%: Tien(soTienHoan) %> cho khách của hóa đơn HD-<%: don.Ma %>?"
+                                            class="mt-2.5 inline-flex items-center rounded-lg bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-bold text-white">
+                                            Xác nhận đã hoàn tiền (<%: Tien(soTienHoan) %>)
+                                        </button>
                                     </div>
                                 <% } %>
                                 <% if (cho) { %><p class="text-xs text-on-surface-variant mt-1">Đối chiếu mã yêu cầu, hóa đơn và số tiền. Mỗi yêu cầu chỉ xác nhận một lần.</p><% } %>
@@ -181,9 +203,14 @@
                             <% } else if (cho && don.PhienMo && (don.PhuongThuc == "TienMat" || don.PhuongThuc == null)) { %>
                                 <h4 class="font-bold">Thu tiền mặt</h4>
                                 <p class="text-sm mt-1 pay-money">Số tiền cần thu <%: Tien(don.Tong) %></p>
-                                <button type="submit" name="paymentAction" value="cash"
-                                    data-payment-confirm="Xác nhận đã thu đủ <%: Tien(don.Tong) %> cho hóa đơn này?"
-                                    class="mt-3 rounded-xl bg-primary-container hover:bg-primary px-4 py-2.5 text-sm font-bold text-white">Xác nhận thu tiền mặt</button>
+                                <div class="mt-3 flex flex-wrap items-center gap-2">
+                                    <button type="submit" name="paymentAction" value="cash"
+                                        data-payment-confirm="Xác nhận đã thu đủ <%: Tien(don.Tong) %> cho hóa đơn này?"
+                                        class="rounded-xl bg-primary-container hover:bg-primary px-4 py-2.5 text-sm font-bold text-white">Xác nhận thu tiền mặt</button>
+                                    <button type="submit" name="paymentAction" value="cash_close"
+                                        data-payment-confirm="Xác nhận thu đủ <%: Tien(don.Tong) %> và dọn trống <%: don.Ban %> luôn?"
+                                        class="rounded-xl bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white">Thu tiền &amp; Dọn bàn luôn</button>
+                                </div>
                                 <% if (don.PhuongThuc == null) { %>
                                     <button type="submit" name="paymentAction" value="retry" class="pay-link mt-3"
                                         data-payment-confirm="Ghi nhận phương thức thanh toán online cho hóa đơn này?">Ghi nhận thanh toán online</button>

@@ -38,6 +38,15 @@ namespace BunDauQR.boPhanBep
 
         [WebMethod(EnableSession = true)]
         [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static KetQuaThaoTacBepDto BaoHoanThanhNhieu(long[] maChiTiets)
+        {
+            if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.Bep))
+                return PhanQuyen.TuChoiApi<KetQuaThaoTacBepDto>();
+            return BepService.BaoHoanThanhNhieu(maChiTiets, Convert.ToInt32(HttpContext.Current.Session["MaTaiKhoan"]));
+        }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
         public static KetQuaThaoTacBepDto HuyMon(long maChiTiet, string lyDo)
         {
             if (!PhanQuyen.ChoPhep(HttpContext.Current.Session, PhanQuyen.Bep))

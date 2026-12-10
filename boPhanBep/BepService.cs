@@ -458,6 +458,68 @@ namespace BunDauQR.boPhanBep
             }
         }
 
+        public static KetQuaThaoTacBepDto BatDauCheBienNhieu(long[] maChiTiets)
+        {
+            if (maChiTiets == null || maChiTiets.Length == 0)
+                return new KetQuaThaoTacBepDto { ok = false, thongBao = "Chưa có món cần nhận chế biến." };
+
+            int thanhCong = 0;
+            KetQuaThaoTacBepDto last = null;
+            foreach (long ma in maChiTiets.Distinct().Where(x => x > 0))
+            {
+                var kq = BatDauCheBien(ma);
+                if (kq != null && kq.ok)
+                {
+                    thanhCong++;
+                    last = kq;
+                }
+            }
+
+            var stats = LayThongKeMenu();
+            return new KetQuaThaoTacBepDto
+            {
+                ok = thanhCong > 0,
+                thongBao = thanhCong > 0
+                    ? ("Đã nhận chế biến " + thanhCong + " mục món theo mẻ.")
+                    : "Các món đã được xử lý trước đó.",
+                tenMon = last != null ? last.tenMon : "",
+                soChoCheBien = stats.soChoCheBien,
+                soDangCheBien = stats.soDangCheBien,
+                donChoItems = stats.donChoItems
+            };
+        }
+
+        public static KetQuaThaoTacBepDto BaoHoanThanhNhieu(long[] maChiTiets, int maTaiKhoan)
+        {
+            if (maChiTiets == null || maChiTiets.Length == 0)
+                return new KetQuaThaoTacBepDto { ok = false, thongBao = "Chưa có món cần hoàn thành." };
+
+            int thanhCong = 0;
+            KetQuaThaoTacBepDto last = null;
+            foreach (long ma in maChiTiets.Distinct().Where(x => x > 0))
+            {
+                var kq = BaoHoanThanh(ma, maTaiKhoan);
+                if (kq != null && kq.ok)
+                {
+                    thanhCong++;
+                    last = kq;
+                }
+            }
+
+            var stats = LayThongKeMenu();
+            return new KetQuaThaoTacBepDto
+            {
+                ok = thanhCong > 0,
+                thongBao = thanhCong > 0
+                    ? ("Đã hoàn thành " + thanhCong + " mục món và chuyển sang phục vụ.")
+                    : "Các món đã được hoàn thành trước đó.",
+                tenMon = last != null ? last.tenMon : "",
+                soChoCheBien = stats.soChoCheBien,
+                soDangCheBien = stats.soDangCheBien,
+                donChoItems = stats.donChoItems
+            };
+        }
+
         private static List<NguyenLieuCanhBaoDto> LayCanhBaoKhoDto()
         {
             return XuLy.LayNguyenLieuSapHet().Select(x => new NguyenLieuCanhBaoDto

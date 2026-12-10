@@ -100,8 +100,8 @@ namespace BunDauQR.Admin
             string maGiaoDich = laChuyenKhoan ? yeuCau.Substring(yeuCau.IndexOf(':') + 1) : null;
             string thaoTac = nhapSoTien ? "transfer" : xacNhanDu ? "full" : yeuCau;
             decimal tong = 0, tienNhan = 0;
-            if (Ma == 0 || (!laChuyenKhoan && thaoTac != "close" && thaoTac != "cash" && thaoTac != "retry" && thaoTac != "zero")
-                || (thaoTac != "close" && !DocSoTien(Request.Form["paymentTotal"], out tong))
+            if (Ma == 0 || (!laChuyenKhoan && thaoTac != "close" && thaoTac != "cash" && thaoTac != "cash_close" && thaoTac != "retry" && thaoTac != "zero" && thaoTac != "refund")
+                || (thaoTac != "close" && thaoTac != "refund" && !DocSoTien(Request.Form["paymentTotal"], out tong))
                 || (laChuyenKhoan && (maGiaoDich.Length == 0 || maGiaoDich.Length > 50
                     || (nhapSoTien && (!DocSoTien(Request.Form["amount-" + maGiaoDich], out tienNhan) || tienNhan == 0)))))
             {
@@ -144,6 +144,8 @@ namespace BunDauQR.Admin
 
         protected static string TenTrangThaiKhoan(KhoanChuyen khoan)
         {
+            if (khoan.Ma != null && khoan.Ma.StartsWith("RF-", StringComparison.Ordinal))
+                return "Đã hoàn tiền";
             switch (khoan.TrangThai)
             {
                 case "ThanhCong": return "Đã đối soát";
@@ -155,7 +157,7 @@ namespace BunDauQR.Admin
 
         private static string ChuanHoaLoc(string loc)
         {
-            return loc == "ChoThanhToan" || loc == "DaThanhToan" ? loc : "all";
+            return loc == "ChoThanhToan" || loc == "DaThanhToan" || loc == "CanHoanTien" ? loc : "all";
         }
 
         private static string ChuanHoaTim(string tim)

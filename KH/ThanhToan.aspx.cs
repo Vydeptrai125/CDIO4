@@ -4,6 +4,9 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Web;
+using System.Web.Script.Services;
+using System.Web.Services;
 using System.Web.UI.WebControls;
 
 namespace BunDauQR.KH
@@ -338,6 +341,64 @@ WHERE g.MaGiaoDich=@ma AND d.PhuongThuc=N'ChuyenKhoan' AND d.TrangThai<>N'DaHuy'
 
         protected internal static string UrlLuotGoi(LuotGoiMon luot) =>
             "~/KH/ThanhToan.aspx?xong=" + luot.MaDon + "&luot=" + luot.MaLuot.ToString("N");
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static object LayTrangThaiDon(long maDon)
+        {
+            if (maDon <= 0) return new { ok = false };
+            XuLy.KhoiTaoBan(null);
+            var ban = XuLy.BanHienTai;
+            if (ban == null) return new { ok = false };
+
+            var luot = XuLy.LuotDaGui.LastOrDefault(x => x.MaDon == maDon && x.MaBan == ban.MaBan);
+            if (luot == null) return new { ok = false };
+
+            var don = XuLy.LayDon(maDon, ban.MaBan, luot.MaYeuCauOnline);
+            if (don == null) return new { ok = false };
+
+            var items = XuLy.LayChiTietDon(maDon, ban.MaBan);
+            bool daThanhToan = don.TrangThai == "DaThanhToan";
+            bool donDaHuy = don.TrangThai == "DaHuy";
+            bool ck = don.PhuongThuc == "ChuyenKhoan";
+            decimal conPhaiThu = daThanhToan || donDaHuy ? 0 : Math.Max(0, don.TongTien - don.DaDoiSoat);
+            decimal hoanLai = Math.Max(0, don.DaDoiSoat - don.TongTien);
+
+            string ttLabel = donDaHuy ? NgonNguKH.T("Đã hủy hóa đơn", "Bill cancelled")
+                : daThanhToan ? NgonNguKH.T("Đã thanh toán", "Paid")
+                : ck ? (don.YeuCauOnlineHetHan
+                    ? NgonNguKH.T("Yêu cầu của lượt này đã hết hạn", "Payment request expired")
+                    : NgonNguKH.T("Chờ nhân viên xác nhận", "Waiting for staff confirmation"))
+                : NgonNguKH.T("Trả tiền mặt tại bàn", "Pay cash at table");
+
+            bool daXongHet = donDaHuy || (daThanhToan && items.All(i => i.TrangThai == "DaPhucVu" || i.TrangThai == "DaHuy"));
+
+            return new
+            {
+                ok = true,
+                tenBan = NgonNguKH.DichBan(ban.TenBan),
+                donTrangThai = don.TrangThai,
+                trangThaiLabel = ttLabel,
+                daThanhToan = daThanhToan,
+                donDaHuy = donDaHuy,
+                tongTien = XuLy.Vnd(don.TongTien),
+                conPhaiThu = XuLy.Vnd(conPhaiThu),
+                hoanLai = hoanLai,
+                hoanLaiText = XuLy.Vnd(hoanLai),
+                daXongHet = daXongHet,
+                items = items.Select(i => new
+                {
+                    maChiTiet = i.MaChiTiet,
+                    trangThai = i.TrangThai,
+                    trangThaiLabel = i.TrangThai == "ChoCheBien" ? NgonNguKH.T("Chờ chế biến", "Pending")
+                        : i.TrangThai == "DangCheBien" ? NgonNguKH.T("Đang chế biến", "Cooking")
+                        : i.TrangThai == "SanSangPhucVu" ? NgonNguKH.T("Sẵn sàng phục vụ", "Ready")
+                        : i.TrangThai == "DaPhucVu" ? NgonNguKH.T("Đã phục vụ", "Served")
+                        : i.TrangThai == "DaHuy" ? NgonNguKH.T("Đã hủy", "Cancelled")
+                        : i.TrangThai
+                }).ToArray()
+            };
+        }
 
         private static string DauVanTayGio()
         {

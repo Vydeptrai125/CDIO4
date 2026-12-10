@@ -11,7 +11,9 @@ namespace BunDauQR.Admin
         public string Ban, PhuongThuc, TrangThai;
         public DateTime NgayTao;
         public decimal Tong;
+        public decimal DaDoiSoat;
         public bool PhienMo;
+        public decimal TienCanHoan => DaDoiSoat > Tong ? DaDoiSoat - Tong : 0;
     }
 
     public sealed class KhoanChuyen
@@ -25,7 +27,7 @@ namespace BunDauQR.Admin
     public sealed class TrangThaiThanhToan
     {
         public const int SoDongMoiTrang = 20;
-        public long SoCho, SoDaTra;
+        public long SoCho, SoDaTra, SoCanHoan;
         public bool ConTrang;
         public DongThanhToan HoaDon;
         public decimal DaDoiSoat;
@@ -42,23 +44,40 @@ namespace BunDauQR.Admin
             var data = new TrangThaiThanhToan();
             using (var cn = XuLy.MoKetNoi())
             using (var cmd = new SqlCommand(@"
-SELECT COUNT_BIG(CASE WHEN TrangThai = N'ChoThanhToan' THEN 1 END),
-       COUNT_BIG(CASE WHEN TrangThai = N'DaThanhToan' THEN 1 END)
-FROM dbo.DonHang WHERE TrangThai IN (N'ChoThanhToan', N'DaThanhToan');
+SELECT COUNT_BIG(CASE WHEN d.TrangThai = N'ChoThanhToan' THEN 1 END),
+       COUNT_BIG(CASE WHEN d.TrangThai = N'DaThanhToan' THEN 1 END),
+       COUNT_BIG(CASE WHEN COALESCE(gt.DaThu, 0) > d.TongTien THEN 1 END)
+FROM dbo.DonHang d
+OUTER APPLY (
+    SELECT SUM(g.SoTien) AS DaThu
+    FROM dbo.GiaoDichThanhToan g
+    WHERE g.MaDonHang = d.MaDonHang AND g.TrangThai = N'ThanhCong'
+) gt
+WHERE d.TrangThai IN (N'ChoThanhToan', N'DaThanhToan');
 
 SELECT d.MaDonHang, b.TenBan, d.PhuongThuc, d.TrangThai, d.ThoiGianTao, d.TongTien,
-       CONVERT(bit, CASE WHEN p.TrangThai = N'Mo' AND b.DaXoa = 0 THEN 1 ELSE 0 END)
+       CONVERT(bit, CASE WHEN p.TrangThai = N'Mo' AND b.DaXoa = 0 THEN 1 ELSE 0 END),
+       COALESCE(gt.DaThu, 0)
 FROM dbo.DonHang d
 JOIN dbo.PhienBan p ON p.MaPhien = d.MaPhien
 JOIN dbo.Ban b ON b.MaBan = p.MaBan
+OUTER APPLY (
+    SELECT SUM(g.SoTien) AS DaThu
+    FROM dbo.GiaoDichThanhToan g
+    WHERE g.MaDonHang = d.MaDonHang AND g.TrangThai = N'ThanhCong'
+) gt
 WHERE d.TrangThai IN (N'ChoThanhToan', N'DaThanhToan')
-  AND (@loc = N'all' OR d.TrangThai = @loc)
+  AND (@loc = N'all'
+       OR (@loc = N'CanHoanTien' AND COALESCE(gt.DaThu, 0) > d.TongTien)
+       OR d.TrangThai = @loc)
   AND (@tim = N'' OR d.MaDonHang = @maTim OR CHARINDEX(@tim, b.TenBan) > 0)
 ORDER BY d.ThoiGianTao DESC, d.MaDonHang DESC
 OFFSET @boQua ROWS FETCH NEXT @soDong ROWS ONLY;
 
 SELECT d.MaDonHang, b.TenBan, d.PhuongThuc, d.TrangThai, d.ThoiGianTao, d.TongTien,
        CONVERT(bit, CASE WHEN p.TrangThai = N'Mo' AND b.DaXoa = 0 THEN 1 ELSE 0 END),
+       COALESCE((SELECT SUM(g.SoTien) FROM dbo.GiaoDichThanhToan g
+                 WHERE g.MaDonHang = d.MaDonHang AND g.TrangThai = N'ThanhCong'), 0),
        CONVERT(bit, CASE WHEN EXISTS (SELECT 1 FROM dbo.DonHang x WHERE x.MaPhien = d.MaPhien
                     AND x.TrangThai IN (N'Nhap', N'ChoThanhToan')) THEN 1 ELSE 0 END),
        CONVERT(bit, CASE WHEN EXISTS (
@@ -87,6 +106,7 @@ ORDER BY ThoiGianTao DESC, MaGiaoDich DESC;", cn))
                     rd.Read();
                     data.SoCho = rd.GetInt64(0);
                     data.SoDaTra = rd.GetInt64(1);
+                    data.SoCanHoan = rd.GetInt64(2);
                     rd.NextResult();
                     while (rd.Read())
                     {
@@ -101,8 +121,8 @@ ORDER BY ThoiGianTao DESC, MaGiaoDich DESC;", cn))
                     if (rd.Read())
                     {
                         data.HoaDon = DocDong(rd);
-                        data.ConDonMo = rd.GetBoolean(7);
-                        data.ConMonChuaPhucVu = rd.GetBoolean(8);
+                        data.ConDonMo = rd.GetBoolean(8);
+                        data.ConMonChuaPhucVu = rd.GetBoolean(9);
                     }
                     rd.NextResult();
                     while (data.HoaDon != null && rd.Read())
@@ -126,7 +146,7 @@ ORDER BY ThoiGianTao DESC, MaGiaoDich DESC;", cn))
             {
                 Ma = rd.GetInt64(0), Ban = rd.GetString(1), PhuongThuc = rd.IsDBNull(2) ? null : rd.GetString(2),
                 TrangThai = rd.GetString(3), NgayTao = rd.GetDateTime(4), Tong = rd.GetDecimal(5),
-                PhienMo = rd.GetBoolean(6)
+                PhienMo = rd.GetBoolean(6), DaDoiSoat = rd.GetDecimal(7)
             };
         }
 
@@ -157,6 +177,20 @@ IF @tt IS NULL
     THROW 51003, N'Hóa đơn đã thay đổi. Vui lòng tải lại.', 1;
 
 SET @luc = CURRENT_TIMESTAMP;
+IF @thaoTac = N'refund'
+BEGIN
+    SELECT @daNhan = COALESCE(SUM(SoTien), 0)
+    FROM dbo.GiaoDichThanhToan WHERE MaDonHang = @ma AND TrangThai = N'ThanhCong';
+    IF @daNhan <= @tong
+        THROW 51010, N'Hóa đơn này không có khoản tiền dư cần hoàn lại.', 1;
+
+    DECLARE @tienHoan decimal(18,0) = @daNhan - @tong;
+    INSERT dbo.GiaoDichThanhToan (MaGiaoDich, MaDonHang, SoTien, TrangThai, HetHanLuc, ThoiGianThanhToan)
+    VALUES (N'RF-' + CONVERT(nvarchar(36), NEWID()), @ma, -@tienHoan, N'ThanhCong', @luc, @luc);
+    SELECT N'Đã xác nhận hoàn lại ' + FORMAT(@tienHoan, N'#,0') + N' đ cho khách.';
+    RETURN;
+END;
+
 IF @thaoTac = N'close'
 BEGIN
     IF @tt <> N'DaThanhToan'
@@ -255,7 +289,7 @@ BEGIN
         RETURN;
     END;
 END
-ELSE IF @thaoTac = N'cash'
+ELSE IF @thaoTac IN (N'cash', N'cash_close')
 BEGIN
     IF (@pt IS NOT NULL AND @pt <> N'TienMat') OR EXISTS (
         SELECT 1 FROM dbo.GiaoDichThanhToan WHERE MaDonHang = @ma AND TrangThai IN (N'ThanhCong', N'ChoThanhToan'))
@@ -267,11 +301,28 @@ ELSE THROW 51009, N'Phương thức thanh toán không hợp lệ.', 1;
 UPDATE dbo.DonHang
 SET TrangThai = N'DaThanhToan', PhuongThuc = @pt, ThoiGianThanhToan = @luc, MaNhanVienThu = @nhanVien
 WHERE MaDonHang = @ma;
+
+IF @thaoTac = N'cash_close'
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM dbo.DonHang WHERE MaPhien = @phien AND TrangThai IN (N'Nhap', N'ChoThanhToan'))
+       AND NOT EXISTS (
+           SELECT 1 FROM dbo.DonHang x JOIN dbo.ChiTietDonHang c ON c.MaDonHang = x.MaDonHang
+           WHERE x.MaPhien = @phien AND x.TrangThai = N'DaThanhToan'
+             AND c.TrangThai IN (N'ChoCheBien', N'DangCheBien', N'SanSangPhucVu'))
+    BEGIN
+        UPDATE dbo.PhienBan SET TrangThai = N'Dong', ThoiGianDong = @luc WHERE MaPhien = @phien;
+        UPDATE dbo.Ban SET TrangThai = N'Trong' WHERE MaBan = @ban;
+        SELECT N'Đã xác nhận thu tiền mặt và dọn bàn trống.';
+        RETURN;
+    END;
+    SELECT N'Đã xác nhận thu tiền mặt (chưa thể dọn bàn vì vẫn còn đơn hoặc món chưa phục vụ).';
+    RETURN;
+END;
 SELECT N'Đã xác nhận thanh toán hóa đơn.';", cn, tx))
             {
                 cmd.Parameters.Add("@ma", SqlDbType.BigInt).Value = ma;
                 cmd.Parameters.Add("@nhanVien", SqlDbType.Int).Value = nhanVien;
-                cmd.Parameters.Add("@thaoTac", SqlDbType.NVarChar, 10).Value = thaoTac;
+                cmd.Parameters.Add("@thaoTac", SqlDbType.NVarChar, 20).Value = thaoTac;
                 cmd.Parameters.Add("@tongHienThi", SqlDbType.Decimal).Value = tongHienThi;
                 cmd.Parameters.Add("@giaoDich", SqlDbType.NVarChar, 50).Value = (object)maGiaoDich ?? DBNull.Value;
                 var soTienNhan = cmd.Parameters.Add("@tienNhan", SqlDbType.Decimal);

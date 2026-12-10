@@ -565,18 +565,21 @@ namespace BunDauQR
             var session = HttpContext.Current?.Session;
 
             // Kiểm tra xem phiên hiện tại của khách có vừa được nhân viên dời sang bàn khác không
-            BanInfo banDaDoi = null;
+            bool daBiNhanVienDoiBan = false;
+            Guid? maQrTruocKhiDoi = null;
             if (banCu != null && banCu.MaPhien.HasValue)
             {
-                banDaDoi = ToBan(Query(@"SELECT b.MaBan, b.TenBan, b.KhuVuc, b.MaQR, p.MaPhien
-                                         FROM dbo.PhienBan p
-                                         INNER JOIN dbo.Ban b ON b.MaBan=p.MaBan AND b.DaXoa=0
-                                         WHERE p.MaPhien=@p AND p.TrangThai=N'Mo'", P("@p", banCu.MaPhien.Value)));
-                if (banDaDoi != null && banDaDoi.MaBan != banCu.MaBan)
+                var banTheoPhien = ToBan(Query(@"SELECT b.MaBan, b.TenBan, b.KhuVuc, b.MaQR, p.MaPhien
+                                                 FROM dbo.PhienBan p
+                                                 INNER JOIN dbo.Ban b ON b.MaBan=p.MaBan AND b.DaXoa=0
+                                                 WHERE p.MaPhien=@p AND p.TrangThai=N'Mo'", P("@p", banCu.MaPhien.Value)));
+                if (banTheoPhien != null && banTheoPhien.MaBan != banCu.MaBan)
                 {
-                    CapNhatBanTrongPhien(banCu, banDaDoi);
+                    daBiNhanVienDoiBan = true;
+                    maQrTruocKhiDoi = banCu.MaQR;
+                    CapNhatBanTrongPhien(banCu, banTheoPhien);
                     banCu = BanHienTai;
-                    if (session != null) session["KH_ThongBaoDoiBan"] = banDaDoi.TenBan;
+                    if (session != null) session["KH_ThongBaoDoiBan"] = banTheoPhien.TenBan;
                 }
             }
 
@@ -588,8 +591,8 @@ namespace BunDauQR
                     var b = ToBan(Query(sql + " AND b.MaQR=@q", P("@q", g)));
                     if (b != null)
                     {
-                        // Nếu khách bấm F5 link QR bàn cũ sau khi nhân viên vừa dời sang bàn mới -> giữ nguyên ở bàn mới
-                        if (banDaDoi != null && banCu != null && banDaDoi.MaBan == banCu.MaBan && b.MaQR != banDaDoi.MaQR && !b.MaPhien.HasValue)
+                        // Nếu khách bấm F5 link QR bàn cũ đúng lúc nhân viên vừa dời sang bàn mới -> giữ nguyên ở bàn mới
+                        if (daBiNhanVienDoiBan && maQrTruocKhiDoi.HasValue && b.MaQR == maQrTruocKhiDoi.Value)
                         {
                             return null;
                         }
@@ -608,6 +611,16 @@ namespace BunDauQR
                                 if (session != null) session["KH_DeXuatDoiBan"] = Tuple.Create(banCu, b);
                                 return null;
                             }
+                        }
+
+                        // Tự động đóng phiên cũ nếu bàn đã thanh toán & lên hết món (nhân viên quên bấm dọn bàn)
+                        // và khách vừa quét là thiết bị mới (không thuộc phiên cũ)
+                        if (b.MaPhien.HasValue
+                            && (banCu == null || banCu.MaPhien != b.MaPhien)
+                            && !LuotDaGui.Any(x => x.MaBan == b.MaBan))
+                        {
+                            if (TuDongDongPhienDaXong(b.MaBan, b.MaPhien.Value))
+                                b.MaPhien = null;
                         }
 
                         if (session != null) session.Remove("KH_DeXuatDoiBan");
@@ -645,6 +658,51 @@ namespace BunDauQR
 
             BanHienTai = null;
             return null;
+        }
+
+        private static bool TuDongDongPhienDaXong(int maBan, Guid maPhien)
+        {
+            try
+            {
+                using (var cn = MoKetNoi())
+                using (var tx = cn.BeginTransaction())
+                {
+                    try
+                    {
+                        using (var cmd = Cmd(cn, tx, @"
+IF EXISTS (SELECT 1 FROM dbo.Ban WITH (UPDLOCK, HOLDLOCK) WHERE MaBan = @b AND DaXoa = 0)
+   AND EXISTS (SELECT 1 FROM dbo.PhienBan WHERE MaPhien = @p AND MaBan = @b AND TrangThai = N'Mo')
+   AND EXISTS (SELECT 1 FROM dbo.DonHang WHERE MaPhien = @p AND TrangThai = N'DaThanhToan')
+   AND NOT EXISTS (SELECT 1 FROM dbo.DonHang WHERE MaPhien = @p AND TrangThai IN (N'Nhap', N'ChoThanhToan'))
+   AND NOT EXISTS (
+       SELECT 1 FROM dbo.DonHang x
+       JOIN dbo.ChiTietDonHang c ON c.MaDonHang = x.MaDonHang
+       WHERE x.MaPhien = @p AND x.TrangThai = N'DaThanhToan'
+         AND c.TrangThai IN (N'ChoCheBien', N'DangCheBien', N'SanSangPhucVu'))
+BEGIN
+    UPDATE dbo.PhienBan SET TrangThai = N'Dong', ThoiGianDong = CURRENT_TIMESTAMP WHERE MaPhien = @p;
+    UPDATE dbo.Ban SET TrangThai = N'Trong' WHERE MaBan = @b;
+    SELECT 1;
+END
+ELSE
+    SELECT 0;", P("@b", maBan), P("@p", maPhien)))
+                        {
+                            bool daDong = Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+                            tx.Commit();
+                            return daDong;
+                        }
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        return false;
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         internal static void CapNhatBanTrongPhien(BanInfo banCu, BanInfo banMoi)
@@ -1237,14 +1295,22 @@ namespace BunDauQR
                         Cmd(cn, tx, "UPDATE Ban SET TrangThai=N'DangDung' WHERE MaBan=@b", P("@b", maBan)).ExecuteNonQuery();
 
                         // 2. Đơn hàng đang mở của phiên
-                        // Nếu khách đã xác nhận thanh toán online (VietQR), tạo hóa đơn riêng đã thanh toán cho đúng lượt này.
+                        // - Nếu khách đã xác nhận thanh toán online (VietQR), tạo hóa đơn riêng đã thanh toán cho đúng lượt này.
+                        // - Chống gộp nhầm hóa đơn giữa 2 nhóm khách khác nhau khi nhân viên quên thu tiền & dọn bàn:
+                        //   chỉ gộp vào đơn ChoThanhToan/Nhap đang mở nếu đơn đó thuộc chính thiết bị này (có trong LuotDaGui).
                         long maDon;
                         o = daThanhToanOnline ? null : Cmd(cn, tx, @"SELECT TOP 1 MaDonHang FROM DonHang WITH (UPDLOCK)
                                           WHERE MaPhien=@p AND TrangThai IN (N'Nhap', N'ChoThanhToan')
                                             AND (@pt IS NULL OR PhuongThuc IS NULL OR PhuongThuc=@pt)
                                           ORDER BY MaDonHang DESC",
                             P("@p", maPhien), new SqlParameter("@pt", SqlDbType.NVarChar, 20) { Value = (object)phuongThuc ?? DBNull.Value }).ExecuteScalar();
-                        if (o == null)
+                        if (o != null && o != DBNull.Value)
+                        {
+                            long maDonCu = Convert.ToInt64(o);
+                            if (!LuotDaGui.Any(x => x.MaDon == maDonCu))
+                                o = null;
+                        }
+                        if (o == null || o == DBNull.Value)
                             maDon = Convert.ToInt64(Cmd(cn, tx,
                                 "INSERT INTO DonHang(MaPhien, TrangThai) VALUES(@p, N'Nhap'); SELECT CAST(SCOPE_IDENTITY() AS bigint);",
                                 P("@p", maPhien)).ExecuteScalar());

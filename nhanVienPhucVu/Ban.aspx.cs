@@ -42,6 +42,16 @@ namespace BunDauQR.nhanVienPhucVu
 
         [WebMethod(EnableSession = true)]
         [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
+        public static KetQuaThaoTacPhucVuDto DonTatCaBanDaXong()
+        {
+            var session = HttpContext.Current.Session;
+            if (!PhanQuyen.ChoPhep(session, PhanQuyen.NhanVien))
+                return PhanQuyen.TuChoiApi<KetQuaThaoTacPhucVuDto>();
+            return PhucVuService.DonTatCaBanDaXong(Convert.ToInt32(session["MaTaiKhoan"]));
+        }
+
+        [WebMethod(EnableSession = true)]
+        [ScriptMethod(ResponseFormat = ResponseFormat.Json)]
         public static KetQuaThaoTacPhucVuDto DoiBan(int maBanCu, string maPhien, int maBanMoi)
         {
             var session = HttpContext.Current.Session;

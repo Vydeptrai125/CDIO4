@@ -199,6 +199,42 @@ WHERE b.DaXoa = 0 ORDER BY b.KhuVuc, b.TenBan, b.MaBan;", cn))
             }
         }
 
+        internal static KetQuaThaoTacPhucVuDto XacNhanPhucVuNhieu(long[] maChiTiets)
+        {
+            if (maChiTiets == null || maChiTiets.Length == 0)
+                return new KetQuaThaoTacPhucVuDto { thongBao = "Chưa chọn món cần xác nhận." };
+
+            try
+            {
+                int daCapNhat = 0;
+                using (var cn = XuLy.MoKetNoi())
+                {
+                    foreach (long ma in maChiTiets.Distinct().Where(x => x > 0))
+                    {
+                        using (var cmd = new SqlCommand("UPDATE c SET TrangThai = N'DaPhucVu' " + PhamViPhien
+                            + " AND c.MaChiTiet = @ma AND c.TrangThai = N'SanSangPhucVu'", cn))
+                        {
+                            cmd.Parameters.Add("@ma", SqlDbType.BigInt).Value = ma;
+                            daCapNhat += cmd.ExecuteNonQuery();
+                        }
+                    }
+                    return new KetQuaThaoTacPhucVuDto
+                    {
+                        ok = daCapNhat > 0,
+                        soChoPhucVu = DemMonCho(cn, null),
+                        thongBao = daCapNhat > 0
+                            ? ("Đã xác nhận phục vụ " + daCapNhat + " món.")
+                            : "Các món đã được phục vụ trước đó."
+                    };
+                }
+            }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Phục vụ (nhiều món): {0}", ex);
+                return new KetQuaThaoTacPhucVuDto { thongBao = LoiDuLieu };
+            }
+        }
+
         internal static KetQuaThaoTacPhucVuDto DonBan(int maBan, Guid maPhien, int nhanVien)
         {
             try
@@ -237,6 +273,41 @@ WHERE p.MaBan = @ban AND p.MaPhien = @phien AND p.TrangThai = N'Mo'
             catch (SqlException ex)
             {
                 System.Diagnostics.Trace.TraceError("Phục vụ: {0}", ex);
+                return new KetQuaThaoTacPhucVuDto { thongBao = LoiDuLieu };
+            }
+        }
+
+        internal static KetQuaThaoTacPhucVuDto DonTatCaBanDaXong(int nhanVien)
+        {
+            try
+            {
+                var ds = LayDanhSachBan();
+                if (!ds.ok || ds.danhSachBan == null)
+                    return new KetQuaThaoTacPhucVuDto { thongBao = LoiDuLieu };
+
+                int daDon = 0;
+                foreach (var b in ds.danhSachBan)
+                {
+                    Guid phien;
+                    if (b.coTheDon && Guid.TryParse(b.maPhien, out phien))
+                    {
+                        var kq = DonBan(b.maBan, phien, nhanVien);
+                        if (kq.ok) daDon++;
+                    }
+                }
+
+                return new KetQuaThaoTacPhucVuDto
+                {
+                    ok = daDon > 0,
+                    soChoPhucVu = LaySoMonChoPhucVu(),
+                    thongBao = daDon > 0
+                        ? ("Đã dọn nhanh " + daDon + " bàn hoàn tất thanh toán.")
+                        : "Hiện không có bàn nào sẵn sàng dọn."
+                };
+            }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Phục vụ (dọn nhanh): {0}", ex);
                 return new KetQuaThaoTacPhucVuDto { thongBao = LoiDuLieu };
             }
         }
